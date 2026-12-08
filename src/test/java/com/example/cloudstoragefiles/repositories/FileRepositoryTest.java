@@ -18,6 +18,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDateTime;
 
+/**
+ * Интеграционные тесты репозитория файлов на базе Testcontainers.
+ */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
@@ -36,6 +39,9 @@ class FileRepositoryTest {
     private User savedUser;
     private File savedFile;
 
+    /**
+     * Создает тестового пользователя с файлом перед каждым тестом.
+     */
     @BeforeEach
     void setUp() {
         User user = new User(null, "test_login", "test_password");
@@ -45,6 +51,9 @@ class FileRepositoryTest {
         savedFile = fileRepository.save(file);
     }
 
+    /**
+     * Проверяет удаление файла пользователя по имени.
+     */
     @Test
     void deleteByUserAndFilename() {
         File beforeDelete = fileRepository.findByUserAndFilename(savedUser, savedFile.getFilename());
@@ -53,16 +62,25 @@ class FileRepositoryTest {
         Assertions.assertEquals(1, deletedRows);
     }
 
+    /**
+     * Проверяет поиск файла пользователя по имени.
+     */
     @Test
     void findByUserAndFilename() {
         Assertions.assertEquals(savedFile, fileRepository.findByUserAndFilename(savedUser, savedFile.getFilename()));
     }
 
+    /**
+     * Проверяет возврат null при поиске несуществующего файла.
+     */
     @Test
     void findByUserAndFilenameNotFound() {
         Assertions.assertNull(fileRepository.findByUserAndFilename(savedUser, "missing_file"));
     }
 
+    /**
+     * Проверяет переименование файла пользователя.
+     */
     @Test
     void setNewFilenameByUserAndFilename() {
         File file = new File("Rename_filename", LocalDateTime.now(), 100L, "content".getBytes(), savedUser);
@@ -74,6 +92,9 @@ class FileRepositoryTest {
         Assertions.assertEquals("New_name", fileRepository.findByUserAndFilename(savedUser, "New_name").getFilename());
     }
 
+    /**
+     * Проверяет получение всех файлов пользователя с именами и размерами.
+     */
     @Test
     void findAllByUser() {
         File second = new File("Second_filename", LocalDateTime.now(), 200L, "data".getBytes(), savedUser);
@@ -85,6 +106,9 @@ class FileRepositoryTest {
         Assertions.assertTrue(page.getContent().contains(new ResponseFile(second.getFilename(), second.getSize())));
     }
 
+    /**
+     * Проверяет применение лимита при получении списка файлов.
+     */
     @Test
     void findAllByUserWithLimit() {
         File second = new File("Second_filename", LocalDateTime.now(), 200L, "data".getBytes(), savedUser);

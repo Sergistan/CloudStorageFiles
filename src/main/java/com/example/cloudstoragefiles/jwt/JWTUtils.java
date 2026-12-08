@@ -12,6 +12,10 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.function.Function;
 
+/**
+ * Утилита генерации и проверки JWT-токенов.
+ * Токены подписываются алгоритмом HS512 секретным ключом из конфигурации.
+ */
 @Component
 public class JWTUtils {
 
@@ -21,10 +25,12 @@ public class JWTUtils {
     @Value("${jwt.expiration-minutes:30}")
     private long expirationMinutes;
 
-    private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
-    }
-
+    /**
+     * Генерирует JWT-токен для пользователя.
+     *
+     * @param userDetails данные авторизованного пользователя.
+     * @return подписанный JWT-токен.
+     */
     public String generateToken(UserDetails userDetails) {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
@@ -34,20 +40,47 @@ public class JWTUtils {
                 .compact();
     }
 
+    /**
+     * Проверяет соответствие токена пользователю и срок действия токена.
+     *
+     * @param token JWT-токен.
+     * @param userDetails данные пользователя для сверки.
+     * @return true, если токен валиден.
+     */
     public Boolean isValidateToken(String token, UserDetails userDetails) {
         final String username = getUsernameFromToken(token);
         return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
     }
 
+    /**
+     * Проверяет, истек ли срок действия токена.
+     *
+     * @param token JWT-токен.
+     * @return true, если срок действия истек.
+     */
     private Boolean isTokenExpired(String token) {
         final Date expiration = getClaimFromToken(token, Claims::getExpiration);
         return expiration.before(new Date());
     }
 
+    /**
+     * Извлекает имя пользователя из токена.
+     *
+     * @param token JWT-токен.
+     * @return имя пользователя.
+     */
     public String getUsernameFromToken(String token) {
         return getClaimFromToken(token, Claims::getSubject);
     }
 
+    /**
+     * Извлекает заданную часть полезной нагрузки токена.
+     *
+     * @param token JWT-токен.
+     * @param claimsResolver функция выборки нужного поля из Claims.
+     * @param <T> тип возвращаемого значения.
+     * @return выбранная часть полезной нагрузки.
+     */
     public <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = Jwts.parser()
                 .verifyWith(getSigningKey())
@@ -55,5 +88,14 @@ public class JWTUtils {
                 .parseSignedClaims(token)
                 .getPayload();
         return claimsResolver.apply(claims);
+    }
+
+    /**
+     * Строит секретный ключ подписи из base64-строки в конфигурации.
+     *
+     * @return секретный ключ для алгоритма HS512.
+     */
+    private SecretKey getSigningKey() {
+        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
     }
 }

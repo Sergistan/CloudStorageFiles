@@ -11,8 +11,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -31,6 +31,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.io.IOException;
 import java.util.List;
 
+/**
+ * Конфигурация Spring Security для REST-сервисов облачного хранилища.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -60,12 +63,20 @@ public class CloudStorageFilesConfig {
         this.errorIdGenerator = errorIdGenerator;
     }
 
+    /**
+     * Настраивает цепочку фильтров безопасности.
+     * Приложение работает без сессий и CSRF, каждый запрос авторизуется JWT-токеном.
+     * Встроенный LogoutFilter отключается, так как он перехватывает POST /logout
+     * и возвращает 302 редирект, не доходя до нашего контроллера.
+     *
+     * @param http строитель конфигурации HttpSecurity.
+     * @return готовая цепочка фильтров безопасности.
+     * @throws Exception при ошибке конфигурации.
+     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
-                // встроенный LogoutFilter перехватывает POST /logout и редиректит 302,
-                // не доходя до нашего контроллера - отключаем, logout обрабатываем сами
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(this::writeUnauthorizedError))
@@ -81,6 +92,14 @@ public class CloudStorageFilesConfig {
         return http.build();
     }
 
+    /**
+     * Формирует JSON-ответ с ошибкой 401 в формате спецификации.
+     *
+     * @param request http-запрос.
+     * @param response http-ответ.
+     * @param authException исключение аутентификации.
+     * @throws IOException при ошибке записи ответа.
+     */
     private void writeUnauthorizedError(HttpServletRequest request, HttpServletResponse response,
                                         AuthenticationException authException) throws IOException {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -88,6 +107,11 @@ public class CloudStorageFilesConfig {
         objectMapper.writeValue(response.getWriter(), new ResponseError("Error Unauthorized", errorIdGenerator.nextId()));
     }
 
+    /**
+     * Создает провайдер аутентификации, который сверяет логин и пароль с данными из БД.
+     *
+     * @return провайдер DaoAuthenticationProvider с BCrypt-кодировщиком паролей.
+     */
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(passwordEncoder());
@@ -97,16 +121,33 @@ public class CloudStorageFilesConfig {
         return authProvider;
     }
 
+    /**
+     * Создает менеджер аутентификации для проверки учетных данных при входе.
+     *
+     * @param authConfig конфигурация аутентификации.
+     * @return менеджер аутентификации.
+     * @throws Exception при ошибке получения менеджера.
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();
     }
 
+    /**
+     * Создает кодировщик паролей на алгоритме BCrypt.
+     *
+     * @return кодировщик паролей.
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Настраивает CORS для запросов из веб-интерфейса.
+     *
+     * @return источник конфигурации CORS.
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         final CorsConfiguration configuration = new CorsConfiguration();

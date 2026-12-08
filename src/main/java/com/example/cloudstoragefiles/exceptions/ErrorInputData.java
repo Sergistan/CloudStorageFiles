@@ -1,9 +1,14 @@
 package com.example.cloudstoragefiles.exceptions;
 
-public class ErrorInputData extends RuntimeException{
+/**
+ * Исключение недопустимых входных данных запроса.
+ */
+public class ErrorInputData extends RuntimeException {
 
+    /**
+     * Создает исключение с сообщением по умолчанию.
+     */
     public ErrorInputData() {
-        super("Error input data");
-
+        super("Ошибка входных данных");
     }
 }

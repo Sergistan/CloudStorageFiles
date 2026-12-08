@@ -1,7 +1,14 @@
 package com.example.cloudstoragefiles.exceptions;
 
-public class ErrorUploadFile extends RuntimeException{
+/**
+ * Исключение загрузки файла в хранилище.
+ */
+public class ErrorUploadFile extends RuntimeException {
+
+    /**
+     * Создает исключение с сообщением по умолчанию.
+     */
     public ErrorUploadFile() {
-        super("Error upload file");
+        super("Ошибка загрузки файла");
     }
 }

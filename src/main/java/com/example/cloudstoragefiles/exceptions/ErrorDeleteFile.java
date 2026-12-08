@@ -1,7 +1,14 @@
 package com.example.cloudstoragefiles.exceptions;
 
-public class ErrorDeleteFile extends RuntimeException{
+/**
+ * Исключение удаления файла из хранилища.
+ */
+public class ErrorDeleteFile extends RuntimeException {
+
+    /**
+     * Создает исключение с сообщением по умолчанию.
+     */
     public ErrorDeleteFile() {
-        super("Error delete file");
+        super("Ошибка удаления файла");
     }
 }

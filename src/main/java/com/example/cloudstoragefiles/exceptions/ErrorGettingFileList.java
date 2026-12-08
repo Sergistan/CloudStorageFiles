@@ -1,7 +1,14 @@
 package com.example.cloudstoragefiles.exceptions;
 
-public class ErrorGettingFileList extends RuntimeException{
+/**
+ * Исключение получения списка файлов пользователя.
+ */
+public class ErrorGettingFileList extends RuntimeException {
+
+    /**
+     * Создает исключение с сообщением по умолчанию.
+     */
     public ErrorGettingFileList() {
-        super("Error getting file list");
+        super("Ошибка получения списка файлов");
     }
 }

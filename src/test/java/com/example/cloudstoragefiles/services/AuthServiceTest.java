@@ -21,9 +21,13 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import static com.example.cloudstoragefiles.TestData.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Модульные тесты сервиса AuthService.
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class AuthServiceTest {
+
     @InjectMocks
     private AuthService authService;
 
@@ -36,6 +40,9 @@ public class AuthServiceTest {
     @Mock
     private JWTUtils jwtUtils;
 
+    /**
+     * Проверяет успешный вход с выдачей токена.
+     */
     @Test
     void login() {
         UsernamePasswordAuthenticationToken authenticated =
@@ -48,6 +55,9 @@ public class AuthServiceTest {
         Mockito.verify(authRepository, Mockito.times(1)).saveAuthenticationUser(TOKEN_1, USER_1);
     }
 
+    /**
+     * Проверяет исключение при входе с неверным паролем.
+     */
     @Test
     void loginBadCredentialsException() {
         Mockito.when(authenticationManager.authenticate(USERNAME_PASSWORD_AUTH_TOKEN))
@@ -56,6 +66,9 @@ public class AuthServiceTest {
         Mockito.verify(authRepository, Mockito.times(0)).saveAuthenticationUser(Mockito.anyString(), Mockito.any());
     }
 
+    /**
+     * Проверяет исключение при входе с неизвестным логином.
+     */
     @Test
     void loginInternalAuthenticationServiceException() {
         Mockito.when(authenticationManager.authenticate(USERNAME_PASSWORD_AUTH_TOKEN))
@@ -64,12 +77,18 @@ public class AuthServiceTest {
         Mockito.verify(authRepository, Mockito.times(0)).saveAuthenticationUser(Mockito.anyString(), Mockito.any());
     }
 
+    /**
+     * Проверяет успешный выход с удалением токена.
+     */
     @Test
     void logout() {
         authService.logout(BEARER_TOKEN);
         Mockito.verify(authRepository, Mockito.times(1)).deleteAuthenticationUserByToken(BEARER_TOKEN_SUBSTRING_7);
     }
 
+    /**
+     * Проверяет исключение при выходе с некорректным заголовком токена.
+     */
     @Test
     void logoutUnauthorizedException() {
         assertThrows(ErrorUnauthorized.class, () -> authService.logout(TOKEN_1));

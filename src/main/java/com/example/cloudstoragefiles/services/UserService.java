@@ -7,6 +7,9 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+/**
+ * Сервис загрузки пользователей для Spring Security.
+ */
 @Service
 public class UserService implements UserDetailsService {
 
@@ -16,11 +19,18 @@ public class UserService implements UserDetailsService {
         this.userRepository = userRepository;
     }
 
+    /**
+     * Загружает пользователя по логину для проверки учетных данных.
+     *
+     * @param login логин пользователя.
+     * @return данные пользователя.
+     * @throws UsernameNotFoundException если пользователь не найден.
+     */
     @Override
     public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
         User user = userRepository.findUserByLogin(login);
         if (user == null) {
-            throw new UsernameNotFoundException("User not found: " + login);
+            throw new UsernameNotFoundException("Пользователь не найден: " + login);
         }
         return user;
     }

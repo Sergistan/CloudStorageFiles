@@ -16,6 +16,9 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import static com.example.cloudstoragefiles.TestData.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Модульные тесты сервиса UserService.
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class UserServiceTest {
@@ -26,16 +29,25 @@ class UserServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    /**
+     * Подготавливает общий стаб для всех тестов.
+     */
     @BeforeEach
     void setUp() {
         Mockito.when(userRepository.findUserByLogin(USERNAME_1)).thenReturn(USER_1);
     }
 
+    /**
+     * Проверяет успешную загрузку пользователя по логину.
+     */
     @Test
     void loadUserByUsername() {
         Assertions.assertEquals(USER_1, userService.loadUserByUsername(USERNAME_1));
     }
 
+    /**
+     * Проверяет исключение при загрузке неизвестного пользователя.
+     */
     @Test
     void loadUserByUsernameNotFoundException() {
         assertThrows(UsernameNotFoundException.class, () -> userService.loadUserByUsername(USERNAME_2));

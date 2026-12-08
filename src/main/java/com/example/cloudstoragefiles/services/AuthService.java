@@ -15,6 +15,10 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+/**
+ * Сервис аутентификации пользователей.
+ * Отвечает за вход, выдачу JWT-токена и выход из системы.
+ */
 @Service
 public class AuthService {
 
@@ -28,9 +32,14 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
     }
 
+    /**
+     * Авторизует пользователя и выдает JWT-токен.
+     * При неверном логине или пароле возвращает ошибку 400.
+     *
+     * @param requestAuth запрос с логином и паролем.
+     * @return ответ с JWT-токеном.
+     */
     public ResponseJWT login(RequestAuth requestAuth) {
-        // authenticate() при неверном логине или пароле бросает BadCredentialsException
-        // либо InternalAuthenticationServiceException - оба переводим в ошибку 400 по спецификации
         Authentication authentication;
         try {
             authentication = authenticationManager.authenticate(
@@ -38,7 +47,6 @@ public class AuthService {
         } catch (BadCredentialsException | InternalAuthenticationServiceException e) {
             throw new ErrorBadCredentials();
         }
-        // пользователь уже загружен из БД внутри authenticate - повторный запрос не нужен
         User user = (User) authentication.getPrincipal();
 
         String token = jwtUtils.generateToken(user);
@@ -46,6 +54,11 @@ public class AuthService {
         return new ResponseJWT(token);
     }
 
+    /**
+     * Выполняет выход пользователя и удаляет его токен из хранилища.
+     *
+     * @param authToken JWT-токен из заголовка auth-token.
+     */
     public void logout(String authToken) {
         if (StringUtils.isBlank(authToken) || !authToken.startsWith("Bearer ")) {
             throw new ErrorUnauthorized();

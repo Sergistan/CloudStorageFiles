@@ -1,13 +1,12 @@
 package com.example.cloudstoragefiles.models.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
 
-@Data
-@AllArgsConstructor
-public class ResponseJWT {
+/**
+ * Ответ на успешный вход с JWT-токеном пользователя.
+ *
+ * @param authToken JWT-токен для авторизации запросов.
+ */
+public record ResponseJWT(@JsonProperty("auth-token") String authToken) {
 
-    @JsonProperty("auth-token")
-    private final String authToken;
 }

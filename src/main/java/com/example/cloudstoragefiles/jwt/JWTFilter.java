@@ -20,6 +20,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * Фильтр проверки JWT-токена для каждого входящего запроса.
+ * Токен берется из заголовка auth-token, проверяется подпись, срок действия
+ * и наличие в хранилище активных токенов.
+ */
 @Component
 @Slf4j
 public class JWTFilter extends OncePerRequestFilter {
@@ -34,6 +39,17 @@ public class JWTFilter extends OncePerRequestFilter {
         this.authRepository = authRepository;
     }
 
+    /**
+     * Проверяет JWT-токен из заголовка auth-token.
+     * При валидном и зарегистрированном токене помещает пользователя
+     * в SecurityContext, иначе запрос остается неавторизованным.
+     *
+     * @param request входящий http-запрос.
+     * @param response http-ответ.
+     * @param filterChain цепочка фильтров.
+     * @throws ServletException при ошибке сервлета.
+     * @throws IOException при ошибке ввода-вывода.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         final String requestTokenHeader = request.getHeader("auth-token");
@@ -44,19 +60,19 @@ public class JWTFilter extends OncePerRequestFilter {
             try {
                 username = jwtUtils.getUsernameFromToken(jwtToken);
             } catch (ExpiredJwtException e) {
-                log.error("JWT Token has expired");
+                log.error("Срок действия JWT-токена истек");
                 authRepository.deleteAuthenticationUserByToken(jwtToken);
             } catch (IllegalArgumentException | JwtException e) {
-                log.error("Unable to get JWT Token");
+                log.error("Не удалось разобрать JWT-токен");
             }
         } else {
-            log.warn("JWT Token does not begin with Bearer String");
+            log.warn("JWT-токен не начинается с префикса Bearer");
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             User storedUser = authRepository.getAuthenticationUserByToken(jwtToken);
             if (storedUser == null) {
-                log.warn("Token is not registered (expired or logged out)");
+                log.warn("Токен не зарегистрирован (истек или выполнен выход)");
                 filterChain.doFilter(request, response);
                 return;
             }
@@ -72,7 +88,7 @@ public class JWTFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
                 }
             } catch (UsernameNotFoundException e) {
-                log.error("User from token not found: {}", username);
+                log.error("Пользователь из токена не найден: {}", username);
             }
         }
         filterChain.doFilter(request, response);

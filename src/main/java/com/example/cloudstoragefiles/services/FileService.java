@@ -18,6 +18,10 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Сервис операций с файлами пользователя.
+ * Загрузка, скачивание, переименование, удаление и получение списка файлов.
+ */
 @Service
 @Transactional
 public class FileService {
@@ -30,12 +34,19 @@ public class FileService {
         this.fileRepository = fileRepository;
     }
 
+    /**
+     * Загружает файл пользователя в хранилище.
+     * Повторная загрузка файла с тем же именем запрещена.
+     *
+     * @param authToken JWT-токен из заголовка auth-token.
+     * @param filename имя файла.
+     * @param multipartFile содержимое файла.
+     */
     public void uploadFile(String authToken, String filename, MultipartFile multipartFile) {
         User user = getAuthorizedUser(authToken);
         if (StringUtils.isBlank(filename) || multipartFile == null || multipartFile.isEmpty()) {
             throw new ErrorInputData();
         }
-        // повторная загрузка файла с тем же именем запрещена
         if (fileRepository.findByUserAndFilename(user, filename) != null) {
             throw new ErrorInputData();
         }
@@ -47,6 +58,12 @@ public class FileService {
         }
     }
 
+    /**
+     * Удаляет файл пользователя из хранилища.
+     *
+     * @param authToken JWT-токен из заголовка auth-token.
+     * @param filename имя файла.
+     */
     public void deleteFile(String authToken, String filename) {
         User user = getAuthorizedUser(authToken);
         if (StringUtils.isBlank(filename)) {
@@ -58,6 +75,13 @@ public class FileService {
         }
     }
 
+    /**
+     * Скачивает содержимое файла пользователя.
+     *
+     * @param authToken JWT-токен из заголовка auth-token.
+     * @param filename имя файла.
+     * @return массив байтов с содержимым файла.
+     */
     public byte[] downloadFile(String authToken, String filename) {
         User user = getAuthorizedUser(authToken);
         File file = fileRepository.findByUserAndFilename(user, filename);
@@ -71,6 +95,14 @@ public class FileService {
         return fileContent;
     }
 
+    /**
+     * Переименовывает файл пользователя.
+     * Новое имя обязано отличаться от старого и не совпадать с существующими именами.
+     *
+     * @param authToken JWT-токен из заголовка auth-token.
+     * @param filename текущее имя файла.
+     * @param requestEditFileName запрос с новым именем файла.
+     */
     public void editFileName(String authToken, String filename, RequestEditFileName requestEditFileName) {
         User user = getAuthorizedUser(authToken);
         String newFilename = requestEditFileName == null ? null : requestEditFileName.getFilename();
@@ -83,7 +115,6 @@ public class FileService {
         if (fileRepository.findByUserAndFilename(user, filename) == null) {
             throw new ErrorInputData();
         }
-        // новое имя уже занято у этого пользователя
         if (fileRepository.findByUserAndFilename(user, newFilename) != null) {
             throw new ErrorInputData();
         }
@@ -93,20 +124,31 @@ public class FileService {
         }
     }
 
+    /**
+     * Возвращает список файлов пользователя с именами и размерами.
+     *
+     * @param authToken JWT-токен из заголовка auth-token.
+     * @param limit максимальное количество файлов в списке.
+     * @return список файлов пользователя.
+     */
     public List<ResponseFile> getAllFiles(String authToken, Integer limit) {
         User user = getAuthorizedUser(authToken);
         if (limit == null || limit <= 0) {
             throw new ErrorInputData();
         }
         try {
-            // проекция filename+size: содержимое файлов из БД не загружается
             return fileRepository.findAllByUser(user, PageRequest.of(0, limit)).getContent();
         } catch (DataAccessException e) {
             throw new ErrorGettingFileList();
         }
     }
 
-    // единая проверка токена для всех операций с файлами
+    /**
+     * Получает пользователя по токену и проверяет его авторизацию.
+     *
+     * @param authToken JWT-токен из заголовка auth-token.
+     * @return авторизованный пользователь.
+     */
     private User getAuthorizedUser(String authToken) {
         User user = getUserByToken(authToken);
         if (user == null) {
@@ -115,6 +157,12 @@ public class FileService {
         return user;
     }
 
+    /**
+     * Ищет пользователя в хранилище активных токенов.
+     *
+     * @param authToken JWT-токен с префиксом Bearer.
+     * @return пользователь или null, если токен не зарегистрирован.
+     */
     private User getUserByToken(String authToken) {
         if (authToken != null && authToken.startsWith("Bearer ")) {
             String tokenWithoutBearer = authToken.substring(7);

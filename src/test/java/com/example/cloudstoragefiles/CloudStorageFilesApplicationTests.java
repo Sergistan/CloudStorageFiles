@@ -23,6 +23,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Интеграционные тесты приложения через реальные http-запросы.
+ * База данных поднимается в контейнере через Testcontainers.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class CloudStorageFilesApplicationTests {
@@ -34,6 +38,13 @@ class CloudStorageFilesApplicationTests {
     @Autowired
     private TestRestTemplate restTemplate;
 
+    /**
+     * Выполняет вход пользователя и возвращает JWT-токен.
+     *
+     * @param login логин пользователя.
+     * @param password пароль пользователя.
+     * @return JWT-токен.
+     */
     private String loginAndGetToken(String login, String password) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -45,6 +56,13 @@ class CloudStorageFilesApplicationTests {
         return response.getBody().get("auth-token").toString();
     }
 
+    /**
+     * Собирает http-заголовки с токеном авторизации.
+     *
+     * @param token JWT-токен.
+     * @param contentType тип содержимого запроса или null.
+     * @return заголовки запроса.
+     */
     private HttpHeaders authHeaders(String token, MediaType contentType) {
         HttpHeaders headers = new HttpHeaders();
         headers.set("auth-token", "Bearer " + token);
@@ -54,6 +72,26 @@ class CloudStorageFilesApplicationTests {
         return headers;
     }
 
+    /**
+     * Собирает запрос без тела с токеном авторизации.
+     *
+     * @param token JWT-токен.
+     * @return запрос с заголовками авторизации.
+     */
+    private HttpEntity<Void> authRequest(String token) {
+        return new HttpEntity<>(authHeaders(token, null));
+    }
+
+    /**
+     * Загружает файл в хранилище от имени пользователя.
+     *
+     * @param token JWT-токен.
+     * @param filename имя файла.
+     * @param content содержимое файла.
+     * @param responseType класс ожидаемого тела ответа.
+     * @param <T> тип тела ответа.
+     * @return ответ сервера.
+     */
     private <T> ResponseEntity<T> uploadFile(String token, String filename, String content, Class<T> responseType) {
         ByteArrayResource filePart = new ByteArrayResource(content.getBytes(StandardCharsets.UTF_8)) {
             @Override
@@ -68,19 +106,31 @@ class CloudStorageFilesApplicationTests {
         return restTemplate.exchange("/file?filename=" + filename, HttpMethod.POST, request, responseType);
     }
 
+    /**
+     * Запрашивает список файлов пользователя.
+     *
+     * @param token JWT-токен.
+     * @param limit максимальное количество файлов.
+     * @return список файлов с именами и размерами.
+     */
     private List<Map<String, Object>> getFileList(String token, int limit) {
-        HttpEntity<Void> request = new HttpEntity<>(authHeaders(token, null));
-        ResponseEntity<List> response = restTemplate.exchange("/list?limit=" + limit, HttpMethod.GET, request, List.class);
+        ResponseEntity<List> response = restTemplate.exchange("/list?limit=" + limit, HttpMethod.GET, authRequest(token), List.class);
         Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         return response.getBody();
     }
 
+    /**
+     * Проверяет успешный вход стартового пользователя.
+     */
     @Test
     void loginWithValidCredentials() {
         String token = loginAndGetToken("user1@ya.ru", "111");
         Assertions.assertFalse(token.isEmpty());
     }
 
+    /**
+     * Проверяет ответ 400 при входе с неверным паролем.
+     */
     @Test
     void loginWithInvalidCredentials() {
         HttpHeaders headers = new HttpHeaders();
@@ -93,6 +143,9 @@ class CloudStorageFilesApplicationTests {
         Assertions.assertEquals("Error Bad Credentials", response.getBody().get("message"));
     }
 
+    /**
+     * Проверяет ответ 400 при входе с неизвестным логином.
+     */
     @Test
     void loginWithUnknownUser() {
         HttpHeaders headers = new HttpHeaders();
@@ -104,6 +157,9 @@ class CloudStorageFilesApplicationTests {
         Assertions.assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     }
 
+    /**
+     * Проверяет ответ 401 при запросе без токена.
+     */
     @Test
     void unauthorizedRequestWithoutToken() {
         ResponseEntity<Map> response = restTemplate.getForEntity("/list?limit=10", Map.class);
@@ -112,46 +168,45 @@ class CloudStorageFilesApplicationTests {
         Assertions.assertEquals("Error Unauthorized", response.getBody().get("message"));
     }
 
+    /**
+     * Проверяет полный жизненный цикл файла от загрузки до удаления.
+     */
     @Test
     void fullFileLifecycle() {
         String token = loginAndGetToken("user1@ya.ru", "111");
 
-        // загрузка
         ResponseEntity<String> uploadResponse = uploadFile(token, "lifecycle.txt", "hello", String.class);
         Assertions.assertEquals(HttpStatus.OK, uploadResponse.getStatusCode());
 
-        // файл появился в списке
         List<Map<String, Object>> files = getFileList(token, 10);
         Assertions.assertTrue(files.stream().anyMatch(f -> "lifecycle.txt".equals(f.get("filename"))));
 
-        // переименование
         HttpEntity<Map<String, String>> renameRequest =
                 new HttpEntity<>(Map.of("filename", "lifecycle_renamed.txt"), authHeaders(token, MediaType.APPLICATION_JSON));
         ResponseEntity<String> renameResponse =
                 restTemplate.exchange("/file?filename=lifecycle.txt", HttpMethod.PUT, renameRequest, String.class);
         Assertions.assertEquals(HttpStatus.OK, renameResponse.getStatusCode());
 
-        // в списке новое имя, старого нет
         files = getFileList(token, 10);
         Assertions.assertTrue(files.stream().anyMatch(f -> "lifecycle_renamed.txt".equals(f.get("filename"))));
         Assertions.assertFalse(files.stream().anyMatch(f -> "lifecycle.txt".equals(f.get("filename"))));
 
-        // скачивание содержимого
-        HttpEntity<Void> downloadRequest = new HttpEntity<>(authHeaders(token, null));
         ResponseEntity<byte[]> downloadResponse =
-                restTemplate.exchange("/file?filename=lifecycle_renamed.txt", HttpMethod.GET, downloadRequest, byte[].class);
+                restTemplate.exchange("/file?filename=lifecycle_renamed.txt", HttpMethod.GET, authRequest(token), byte[].class);
         Assertions.assertEquals(HttpStatus.OK, downloadResponse.getStatusCode());
         Assertions.assertEquals("hello", new String(downloadResponse.getBody(), StandardCharsets.UTF_8));
 
-        // удаление
         ResponseEntity<String> deleteResponse =
-                restTemplate.exchange("/file?filename=lifecycle_renamed.txt", HttpMethod.DELETE, downloadRequest, String.class);
+                restTemplate.exchange("/file?filename=lifecycle_renamed.txt", HttpMethod.DELETE, authRequest(token), String.class);
         Assertions.assertEquals(HttpStatus.OK, deleteResponse.getStatusCode());
 
         files = getFileList(token, 10);
         Assertions.assertFalse(files.stream().anyMatch(f -> "lifecycle_renamed.txt".equals(f.get("filename"))));
     }
 
+    /**
+     * Проверяет ответ 400 при повторной загрузке файла с тем же именем.
+     */
     @Test
     void uploadDuplicateFileReturnsError() {
         String token = loginAndGetToken("user1@ya.ru", "111");
@@ -163,21 +218,22 @@ class CloudStorageFilesApplicationTests {
         Assertions.assertEquals(HttpStatus.BAD_REQUEST, second.getStatusCode());
         Assertions.assertEquals("Error Input Data", second.getBody().get("message"));
 
-        // очистка за собой
-        HttpEntity<Void> deleteRequest = new HttpEntity<>(authHeaders(token, null));
-        restTemplate.exchange("/file?filename=duplicate.txt", HttpMethod.DELETE, deleteRequest, String.class);
+        ResponseEntity<String> deleteResponse =
+                restTemplate.exchange("/file?filename=duplicate.txt", HttpMethod.DELETE, authRequest(token), String.class);
+        Assertions.assertEquals(HttpStatus.OK, deleteResponse.getStatusCode());
     }
 
+    /**
+     * Проверяет, что после выхода токен перестает действовать.
+     */
     @Test
     void logoutInvalidatesToken() {
         String token = loginAndGetToken("user1@ya.ru", "111");
 
-        HttpEntity<Void> logoutRequest = new HttpEntity<>(authHeaders(token, null));
-        ResponseEntity<String> logoutResponse = restTemplate.exchange("/logout", HttpMethod.POST, logoutRequest, String.class);
+        ResponseEntity<String> logoutResponse = restTemplate.exchange("/logout", HttpMethod.POST, authRequest(token), String.class);
         Assertions.assertEquals(HttpStatus.OK, logoutResponse.getStatusCode());
 
-        // токен больше не действует
-        ResponseEntity<Map> listResponse = restTemplate.exchange("/list?limit=10", HttpMethod.GET, logoutRequest, Map.class);
+        ResponseEntity<Map> listResponse = restTemplate.exchange("/list?limit=10", HttpMethod.GET, authRequest(token), Map.class);
         Assertions.assertEquals(HttpStatus.UNAUTHORIZED, listResponse.getStatusCode());
     }
 }

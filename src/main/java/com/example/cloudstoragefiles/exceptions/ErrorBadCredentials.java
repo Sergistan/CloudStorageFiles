@@ -1,8 +1,14 @@
 package com.example.cloudstoragefiles.exceptions;
 
+/**
+ * Исключение неверных учетных данных при входе.
+ */
 public class ErrorBadCredentials extends RuntimeException {
 
+    /**
+     * Создает исключение с сообщением по умолчанию.
+     */
     public ErrorBadCredentials() {
-        super("Error bad credentials");
+        super("Неверные учетные данные");
     }
 }

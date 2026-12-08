@@ -12,6 +12,9 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+/**
+ * Интеграционные тесты репозитория пользователей на базе Testcontainers.
+ */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
@@ -24,17 +27,26 @@ class UserRepositoryTest {
     @Autowired
     private UserRepository userRepository;
 
+    /**
+     * Создает тестового пользователя перед каждым тестом.
+     */
     @BeforeEach
     void setUp() {
         User user = new User(null, "test_login", "test_password");
         userRepository.save(user);
     }
 
+    /**
+     * Проверяет поиск пользователя по логину.
+     */
     @Test
     void findUserByLogin() {
         Assertions.assertEquals("test_login", userRepository.findUserByLogin("test_login").getLogin());
     }
 
+    /**
+     * Проверяет возврат null при поиске несуществующего пользователя.
+     */
     @Test
     void notFindUserByLogin() {
         Assertions.assertNull(userRepository.findUserByLogin("missing_login"));

@@ -21,10 +21,13 @@ import org.springframework.data.domain.PageRequest;
 import static com.example.cloudstoragefiles.TestData.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-
+/**
+ * Модульные тесты сервиса FileService.
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class FileServiceTest {
+
     @InjectMocks
     private FileService fileService;
 
@@ -34,28 +37,43 @@ public class FileServiceTest {
     @Mock
     private AuthRepository authRepository;
 
+    /**
+     * Подготавливает общие стабы для всех тестов.
+     */
     @BeforeEach
     void setUp() {
         Mockito.when(authRepository.getAuthenticationUserByToken(BEARER_TOKEN_SPLIT)).thenReturn(USER_1);
+        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
     }
 
+    /**
+     * Проверяет успешную загрузку файла.
+     */
     @Test
     void uploadFile() {
-        fileService.uploadFile(BEARER_TOKEN, FILENAME_1, MULTIPART_FILE);
+        fileService.uploadFile(BEARER_TOKEN, FILENAME_2, MULTIPART_FILE);
         Mockito.verify(fileRepository, Mockito.times(1)).save(Mockito.any(File.class));
     }
 
+    /**
+     * Проверяет исключение при загрузке файла без авторизации.
+     */
     @Test
     void uploadFileUnauthorizedException() {
-        assertThrows(ErrorUnauthorized.class, () -> fileService.uploadFile(TOKEN_1, FILENAME_1, MULTIPART_FILE));
+        assertThrows(ErrorUnauthorized.class, () -> fileService.uploadFile(TOKEN_1, FILENAME_2, MULTIPART_FILE));
     }
 
+    /**
+     * Проверяет исключение при повторной загрузке файла с тем же именем.
+     */
     @Test
     void uploadFileDuplicateException() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
         assertThrows(ErrorInputData.class, () -> fileService.uploadFile(BEARER_TOKEN, FILENAME_1, MULTIPART_FILE));
     }
 
+    /**
+     * Проверяет успешное удаление файла.
+     */
     @Test
     void deleteFile() {
         Mockito.when(fileRepository.deleteByUserAndFilename(USER_1, FILENAME_1)).thenReturn(1);
@@ -63,102 +81,148 @@ public class FileServiceTest {
         Mockito.verify(fileRepository, Mockito.times(1)).deleteByUserAndFilename(USER_1, FILENAME_1);
     }
 
+    /**
+     * Проверяет исключение при удалении файла без авторизации.
+     */
     @Test
     void deleteFileUnauthorizedException() {
         assertThrows(ErrorUnauthorized.class, () -> fileService.deleteFile(TOKEN_1, FILENAME_1));
     }
 
+    /**
+     * Проверяет исключение при удалении файла с пустым именем.
+     */
     @Test
     void deleteFileInputDataException() {
         assertThrows(ErrorInputData.class, () -> fileService.deleteFile(BEARER_TOKEN, FILENAME_EMPTY));
     }
 
+    /**
+     * Проверяет исключение при удалении несуществующего файла.
+     */
     @Test
     void errorDeleteFileException() {
         Mockito.when(fileRepository.deleteByUserAndFilename(USER_1, FILENAME_1)).thenReturn(0);
         assertThrows(ErrorDeleteFile.class, () -> fileService.deleteFile(BEARER_TOKEN, FILENAME_1));
     }
 
+    /**
+     * Проверяет успешное скачивание файла.
+     */
     @Test
     void downloadFile() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
         Assertions.assertEquals(FILE_CONTENT_1, fileService.downloadFile(BEARER_TOKEN, FILENAME_1));
     }
 
+    /**
+     * Проверяет исключение при скачивании файла без авторизации.
+     */
     @Test
     void downloadFileUnauthorizedException() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
         assertThrows(ErrorUnauthorized.class, () -> fileService.downloadFile(TOKEN_1, FILENAME_1));
     }
 
+    /**
+     * Проверяет исключение при скачивании несуществующего файла.
+     */
     @Test
     void downloadFileInputDataException() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
         assertThrows(ErrorInputData.class, () -> fileService.downloadFile(BEARER_TOKEN, FILENAME_2));
     }
 
+    /**
+     * Проверяет исключение при скачивании файла без содержимого.
+     */
     @Test
     void downloadFileErrorUploadException() {
         Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_3)).thenReturn(FILE_WITH_NULL_FILE_CONTENT);
         assertThrows(ErrorUploadFile.class, () -> fileService.downloadFile(BEARER_TOKEN, FILENAME_3));
     }
 
+    /**
+     * Проверяет успешное переименование файла.
+     */
     @Test
     void editFileName() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
         Mockito.when(fileRepository.setNewFilenameByUserAndFilename(NEW_FILENAME, USER_1, FILENAME_1)).thenReturn(1);
         fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME);
         Mockito.verify(fileRepository, Mockito.times(1)).setNewFilenameByUserAndFilename(NEW_FILENAME, USER_1, FILENAME_1);
     }
 
+    /**
+     * Проверяет исключение при переименовании файла без авторизации.
+     */
     @Test
     void editFileNameUnauthorizedException() {
         assertThrows(ErrorUnauthorized.class, () -> fileService.editFileName(TOKEN_1, FILENAME_1, REQUEST_EDIT_FILE_NAME));
     }
 
+    /**
+     * Проверяет исключение при переименовании несуществующего файла.
+     */
     @Test
     void editFileNameInputDataException() {
         Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_NULL);
         assertThrows(ErrorInputData.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME));
     }
 
+    /**
+     * Проверяет исключение при переименовании файла в то же имя.
+     */
     @Test
     void editFileNameSameNameException() {
         assertThrows(ErrorInputData.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME_REPEAT));
     }
 
+    /**
+     * Проверяет исключение при переименовании файла в занятое имя.
+     */
     @Test
     void editFileNameNewNameOccupiedException() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
         Mockito.when(fileRepository.findByUserAndFilename(USER_1, NEW_FILENAME)).thenReturn(FILE_2);
         assertThrows(ErrorInputData.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME));
     }
 
+    /**
+     * Проверяет успешное получение списка файлов.
+     */
     @Test
     void getAllFiles() {
         Mockito.when(fileRepository.findAllByUser(USER_1, PageRequest.of(0, LIMIT))).thenReturn(new PageImpl<>(RESPONSE_FILE_LIST));
         Assertions.assertEquals(RESPONSE_FILE_LIST, fileService.getAllFiles(BEARER_TOKEN, LIMIT));
     }
 
+    /**
+     * Проверяет исключение при получении списка файлов без авторизации.
+     */
     @Test
     void getAllFilesUnauthorizedException() {
         assertThrows(ErrorUnauthorized.class, () -> fileService.getAllFiles(TOKEN_1, LIMIT));
     }
 
+    /**
+     * Проверяет исключение при получении списка с лимитом null.
+     */
     @Test
     void getAllFilesInputDataException() {
         assertThrows(ErrorInputData.class, () -> fileService.getAllFiles(BEARER_TOKEN, LIMIT_NULL));
     }
 
+    /**
+     * Проверяет исключение при получении списка с отрицательным лимитом.
+     */
     @Test
     void getAllFilesNegativeLimitException() {
         assertThrows(ErrorInputData.class, () -> fileService.getAllFiles(BEARER_TOKEN, LIMIT_NEGATIVE));
     }
 
+    /**
+     * Проверяет исключение при ошибке базы данных при получении списка.
+     */
     @Test
     void getAllFilesErrorGettingFileListException() {
         Mockito.when(fileRepository.findAllByUser(USER_1, PageRequest.of(0, LIMIT)))
-                .thenThrow(new DataAccessResourceFailureException("db is down"));
+                .thenThrow(new DataAccessResourceFailureException("База данных недоступна"));
         assertThrows(ErrorGettingFileList.class, () -> fileService.getAllFiles(BEARER_TOKEN, LIMIT));
     }
 }
