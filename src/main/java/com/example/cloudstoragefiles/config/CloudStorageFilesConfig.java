@@ -1,13 +1,20 @@
 package com.example.cloudstoragefiles.config;
 
 import com.example.cloudstoragefiles.jwt.JWTFilter;
+import com.example.cloudstoragefiles.models.response.ResponseError;
 import com.example.cloudstoragefiles.services.UserService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -22,14 +29,19 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.io.IOException;
 import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class CloudStorageFilesConfig {
+
     private final UserService userService;
     private final JWTFilter jwtFilter;
+    private final ObjectMapper objectMapper;
+    private final ErrorIdGenerator errorIdGenerator;
+
     @Value("${cors.credentials}")
     private Boolean credentials;
 
@@ -43,15 +55,19 @@ public class CloudStorageFilesConfig {
     private String headers;
 
     @Autowired
-    public CloudStorageFilesConfig(UserService userService, JWTFilter jwtFilter) {
+    public CloudStorageFilesConfig(UserService userService, JWTFilter jwtFilter, ObjectMapper objectMapper, ErrorIdGenerator errorIdGenerator) {
         this.userService = userService;
         this.jwtFilter = jwtFilter;
+        this.objectMapper = objectMapper;
+        this.errorIdGenerator = errorIdGenerator;
     }
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
-                .cors().and()
+                .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(this::writeUnauthorizedError))
                 .authorizeHttpRequests(auth ->
                         auth.requestMatchers("/login").permitAll()
                                 .anyRequest().authenticated()
@@ -64,12 +80,18 @@ public class CloudStorageFilesConfig {
         return http.build();
     }
 
+    private void writeUnauthorizedError(HttpServletRequest request, HttpServletResponse response,
+                                        AuthenticationException authException) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        objectMapper.writeValue(response.getWriter(), new ResponseError("Error Unauthorized", errorIdGenerator.nextId()));
+    }
+
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(passwordEncoder());
 
         authProvider.setUserDetailsService(userService);
-        authProvider.setPasswordEncoder(passwordEncoder());
 
         return authProvider;
     }

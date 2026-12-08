@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local databases ###
+postgres-data/
+
+### OS ###
+.DS_Store
+Thumbs.db

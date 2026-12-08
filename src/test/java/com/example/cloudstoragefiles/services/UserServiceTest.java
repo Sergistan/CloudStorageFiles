@@ -1,6 +1,5 @@
 package com.example.cloudstoragefiles.services;
 
-import com.example.cloudstoragefiles.exceptions.ErrorUnauthorized;
 import com.example.cloudstoragefiles.repositories.UserRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,9 +11,10 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import static com.example.cloudstoragefiles.TestData.*;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -37,7 +37,7 @@ class UserServiceTest {
     }
 
     @Test
-    void loadUserByUsernameUnauthorizedException() {
-        assertThrows(ErrorUnauthorized.class, () -> userService.loadUserByUsername(USERNAME_2));
+    void loadUserByUsernameNotFoundException() {
+        assertThrows(UsernameNotFoundException.class, () -> userService.loadUserByUsername(USERNAME_2));
     }
 }

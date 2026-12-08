@@ -9,6 +9,8 @@ import com.example.cloudstoragefiles.repositories.AuthRepository;
 import com.example.cloudstoragefiles.repositories.FileRepository;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -35,6 +37,12 @@ public class FileService {
         if (user == null) {
             throw new ErrorUnauthorized();
         }
+        if (StringUtils.isBlank(filename) || multipartFile == null || multipartFile.isEmpty()) {
+            throw new ErrorInputData();
+        }
+        if (fileRepository.findByUserAndFilename(user, filename) != null) {
+            throw new ErrorInputData();
+        }
         try {
             File uploadFile = new File(filename, LocalDateTime.now(), multipartFile.getSize(), multipartFile.getBytes(), user);
             fileRepository.save(uploadFile);
@@ -49,7 +57,7 @@ public class FileService {
         if (user == null) {
             throw new ErrorUnauthorized();
         }
-        if (StringUtils.isEmpty(filename)) {
+        if (StringUtils.isBlank(filename)) {
             throw new ErrorInputData();
         }
         long deletedCount = fileRepository.deleteByUserAndFilename(user, filename);
@@ -79,13 +87,22 @@ public class FileService {
         if (user == null) {
             throw new ErrorUnauthorized();
         }
-        File file = fileRepository.findByUserAndFilename(user, filename);
-        if (file == null) {
+        String newFilename = requestEditFileName == null ? null : requestEditFileName.getFilename();
+        if (StringUtils.isAnyBlank(filename, newFilename)) {
             throw new ErrorInputData();
         }
-        fileRepository.setNewFilenameByUserAndFilename(requestEditFileName.getFilename(), user, filename);
-        if (filename.equals(requestEditFileName.getFilename())) {
-            throw new ErrorUploadFile();
+        if (filename.equals(newFilename)) {
+            throw new ErrorInputData();
+        }
+        if (fileRepository.findByUserAndFilename(user, filename) == null) {
+            throw new ErrorInputData();
+        }
+        if (fileRepository.findByUserAndFilename(user, newFilename) != null) {
+            throw new ErrorInputData();
+        }
+        int updatedCount = fileRepository.setNewFilenameByUserAndFilename(newFilename, user, filename);
+        if (updatedCount == 0) {
+            throw new ErrorInputData();
         }
     }
 
@@ -94,20 +111,21 @@ public class FileService {
         if (user == null) {
             throw new ErrorUnauthorized();
         }
-        if (limit == 0) {
+        if (limit == null || limit <= 0) {
             throw new ErrorInputData();
         }
-        List<File> allFilesByUser = fileRepository.findAllByUser(user);
-        if (allFilesByUser == null) {
+        try {
+            return fileRepository.findAllByUser(user, PageRequest.of(0, limit)).getContent();
+        } catch (DataAccessException e) {
             throw new ErrorGettingFileList();
         }
-        return allFilesByUser.stream().map(x -> new ResponseFile(x.getFilename(), x.getSize())).toList();
     }
 
     public User getUserByToken(String authToken) {
-        if (authToken.startsWith("Bearer ")) {
+        if (authToken != null && authToken.startsWith("Bearer ")) {
             String tokenWithoutBearer = authToken.substring(7);
             return authRepository.getAuthenticationUserByToken(tokenWithoutBearer);
-        } else return null;
+        }
+        return null;
     }
 }

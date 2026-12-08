@@ -1,7 +1,10 @@
 package com.example.cloudstoragefiles.jwt;
 
+import com.example.cloudstoragefiles.models.User;
+import com.example.cloudstoragefiles.repositories.AuthRepository;
 import com.example.cloudstoragefiles.services.UserService;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -22,10 +26,12 @@ public class JWTFilter extends OncePerRequestFilter {
 
     private final JWTUtils jwtUtils;
     private final UserService userService;
+    private final AuthRepository authRepository;
 
-    public JWTFilter(JWTUtils jwtUtils, UserService userService) {
+    public JWTFilter(JWTUtils jwtUtils, UserService userService, AuthRepository authRepository) {
         this.jwtUtils = jwtUtils;
         this.userService = userService;
+        this.authRepository = authRepository;
     }
 
     @Override
@@ -37,32 +43,38 @@ public class JWTFilter extends OncePerRequestFilter {
             jwtToken = requestTokenHeader.substring(7);
             try {
                 username = jwtUtils.getUsernameFromToken(jwtToken);
-            } catch (IllegalArgumentException e) {
-                log.error("Unable to get JWT Token");
             } catch (ExpiredJwtException e) {
                 log.error("JWT Token has expired");
+                authRepository.deleteAuthenticationUserByToken(jwtToken);
+            } catch (IllegalArgumentException | JwtException e) {
+                log.error("Unable to get JWT Token");
             }
         } else {
             log.warn("JWT Token does not begin with Bearer String");
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userService.loadUserByUsername(username);
-
-            if (jwtUtils.isValidateToken(jwtToken, userDetails)) {
-                UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(
-                        userDetails,
-                        null,
-                        userDetails.getAuthorities()
-                );
-                usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+            User storedUser = authRepository.getAuthenticationUserByToken(jwtToken);
+            if (storedUser == null) {
+                log.warn("Token is not registered (expired or logged out)");
+                filterChain.doFilter(request, response);
+                return;
+            }
+            try {
+                UserDetails userDetails = userService.loadUserByUsername(username);
+                if (jwtUtils.isValidateToken(jwtToken, userDetails)) {
+                    UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(
+                            userDetails,
+                            null,
+                            userDetails.getAuthorities()
+                    );
+                    usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+                }
+            } catch (UsernameNotFoundException e) {
+                log.error("User from token not found: {}", username);
             }
         }
         filterChain.doFilter(request, response);
     }
-
 }
-
-
-

@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.LocalDateTime;
 
@@ -12,29 +14,31 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "files")
+@Table(name = "files", uniqueConstraints = @UniqueConstraint(name = "files_user_filename_key", columnNames = {"user_id", "filename"}))
 public class File {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column (name = "filename", unique = true)
+    @Column(name = "filename", nullable = false)
     @NotNull
     private String filename;
 
-    @Column (name = "edited_at")
+    @Column(name = "edited_at")
     private LocalDateTime editedAt;
 
-    @Column (name = "size")
+    @Column(name = "size")
     @NotNull
     private Long size;
 
-    @Column (name = "file_content")
+    @Column(name = "file_content")
     @NotNull
     private byte[] fileContent;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", referencedColumnName = "id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private User user;
 
     public File(String filename, LocalDateTime editedAt, long size, byte[] fileContent, User user) {

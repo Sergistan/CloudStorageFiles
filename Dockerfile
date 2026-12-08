@@ -1,7 +1,11 @@
-FROM openjdk:17-jdk-slim
+FROM eclipse-temurin:17-jre
+
+WORKDIR /app
+
+COPY target/CloudStorageFiles-0.0.1-SNAPSHOT.jar app.jar
 
 EXPOSE 5050
 
-ADD target/CloudStorageFiles-0.0.1-SNAPSHOT.jar backend.jar
+USER 1000
 
-CMD ["java", "-jar", "backend.jar"]
+ENTRYPOINT ["java", "-jar", "app.jar"]

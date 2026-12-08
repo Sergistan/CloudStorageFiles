@@ -14,9 +14,12 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import static com.example.cloudstoragefiles.TestData.*;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 
 @ExtendWith(MockitoExtension.class)
@@ -48,6 +51,12 @@ public class FileServiceTest {
     @Test
     void uploadFileUnauthorizedException() {
         assertThrows(ErrorUnauthorized.class, () -> fileService.uploadFile(TOKEN_1, FILENAME_1, MULTIPART_FILE));
+    }
+
+    @Test
+    void uploadFileDuplicateException() {
+        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
+        assertThrows(ErrorInputData.class, () -> fileService.uploadFile(BEARER_TOKEN, FILENAME_1, MULTIPART_FILE));
     }
 
     @Test
@@ -100,6 +109,7 @@ public class FileServiceTest {
     @Test
     void editFileName() {
         Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
+        Mockito.when(fileRepository.setNewFilenameByUserAndFilename(NEW_FILENAME, USER_1, FILENAME_1)).thenReturn(1);
         fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME);
         Mockito.verify(fileRepository, Mockito.times(1)).setNewFilenameByUserAndFilename(NEW_FILENAME, USER_1, FILENAME_1);
     }
@@ -116,20 +126,25 @@ public class FileServiceTest {
     }
 
     @Test
-    void editFileNameErrorUploadException() {
+    void editFileNameSameNameException() {
+        assertThrows(ErrorInputData.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME_REPEAT));
+    }
+
+    @Test
+    void editFileNameNewNameOccupiedException() {
         Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
-        assertThrows(ErrorUploadFile.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME_REPEAT));
+        Mockito.when(fileRepository.findByUserAndFilename(USER_1, NEW_FILENAME)).thenReturn(FILE_2);
+        assertThrows(ErrorInputData.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME));
     }
 
     @Test
     void getAllFiles() {
-        Mockito.when(fileRepository.findAllByUser(USER_1)).thenReturn(FILE_LIST);
+        Mockito.when(fileRepository.findAllByUser(USER_1, PageRequest.of(0, LIMIT))).thenReturn(new PageImpl<>(RESPONSE_FILE_LIST));
         Assertions.assertEquals(RESPONSE_FILE_LIST, fileService.getAllFiles(BEARER_TOKEN, LIMIT));
     }
 
     @Test
     void getAllFilesUnauthorizedException() {
-        Mockito.when(fileRepository.findAllByUser(USER_1)).thenReturn(FILE_LIST);
         assertThrows(ErrorUnauthorized.class, () -> fileService.getAllFiles(TOKEN_1, LIMIT));
     }
 
@@ -139,8 +154,14 @@ public class FileServiceTest {
     }
 
     @Test
+    void getAllFilesNegativeLimitException() {
+        assertThrows(ErrorInputData.class, () -> fileService.getAllFiles(BEARER_TOKEN, LIMIT_NEGATIVE));
+    }
+
+    @Test
     void getAllFilesErrorGettingFileListException() {
-        Mockito.when(fileRepository.findAllByUser(USER_1)).thenReturn(FILE_LIST_NULL);
+        Mockito.when(fileRepository.findAllByUser(USER_1, PageRequest.of(0, LIMIT)))
+                .thenThrow(new DataAccessResourceFailureException("db is down"));
         assertThrows(ErrorGettingFileList.class, () -> fileService.getAllFiles(BEARER_TOKEN, LIMIT));
     }
 }

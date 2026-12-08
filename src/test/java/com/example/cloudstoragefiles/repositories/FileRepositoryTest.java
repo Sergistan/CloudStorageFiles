@@ -2,28 +2,30 @@ package com.example.cloudstoragefiles.repositories;
 
 import com.example.cloudstoragefiles.models.File;
 import com.example.cloudstoragefiles.models.User;
-import org.junit.Assert;
+import com.example.cloudstoragefiles.models.response.ResponseFile;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.test.context.junit4.SpringRunner;
-import org.testcontainers.shaded.org.apache.commons.lang3.RandomUtils;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
 
-import static junit.framework.TestCase.assertTrue;
-import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
-import static org.junit.Assert.assertEquals;
-
-@RunWith(SpringRunner.class)
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers
 class FileRepositoryTest {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15");
 
     @Autowired
     private FileRepository fileRepository;
@@ -36,42 +38,60 @@ class FileRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        User user = new User(RandomUtils.nextLong(), "Random_login", "Random_password", null);
+        User user = new User(null, "test_login", "test_password");
         savedUser = userRepository.save(user);
 
-        File file = new File(RandomUtils.nextLong(), "Random_filename", LocalDateTime.now(), RandomUtils.nextLong(), "".getBytes(), savedUser);
+        File file = new File("Random_filename", LocalDateTime.now(), 100L, "content".getBytes(), savedUser);
         savedFile = fileRepository.save(file);
     }
 
     @Test
     void deleteByUserAndFilename() {
         File beforeDelete = fileRepository.findByUserAndFilename(savedUser, savedFile.getFilename());
-        assertNotNull(beforeDelete);
+        Assertions.assertNotNull(beforeDelete);
         int deletedRows = fileRepository.deleteByUserAndFilename(savedUser, savedFile.getFilename());
-        Assert.assertEquals(deletedRows, 1);
+        Assertions.assertEquals(1, deletedRows);
     }
 
     @Test
     void findByUserAndFilename() {
-        assertEquals(savedFile, fileRepository.findByUserAndFilename(savedUser, savedFile.getFilename()));
+        Assertions.assertEquals(savedFile, fileRepository.findByUserAndFilename(savedUser, savedFile.getFilename()));
+    }
+
+    @Test
+    void findByUserAndFilenameNotFound() {
+        Assertions.assertNull(fileRepository.findByUserAndFilename(savedUser, "missing_file"));
     }
 
     @Test
     void setNewFilenameByUserAndFilename() {
-        File file = new File(RandomUtils.nextLong(), "Rename_filename", LocalDateTime.now(), RandomUtils.nextLong(), "".getBytes(), savedUser);
-        File savedFile = fileRepository.save(file);
+        File file = new File("Rename_filename", LocalDateTime.now(), 100L, "content".getBytes(), savedUser);
+        File saved = fileRepository.save(file);
 
-        int updatedRowCount = fileRepository.setNewFilenameByUserAndFilename("New_name", savedUser, savedFile.getFilename());
-        assertEquals(updatedRowCount, 1);
+        int updatedRowCount = fileRepository.setNewFilenameByUserAndFilename("New_name", savedUser, saved.getFilename());
+        Assertions.assertEquals(1, updatedRowCount);
 
-        Optional<File> afterEditName = fileRepository.findById(savedFile.getId());
-        assertTrue(afterEditName.isPresent());
-
-        assertEquals("New_name", afterEditName.get().getFilename());
+        Assertions.assertEquals("New_name", fileRepository.findByUserAndFilename(savedUser, "New_name").getFilename());
     }
 
     @Test
     void findAllByUser() {
-        assertEquals(List.of(savedFile), fileRepository.findAllByUser(savedUser));
+        File second = new File("Second_filename", LocalDateTime.now(), 200L, "data".getBytes(), savedUser);
+        fileRepository.save(second);
+
+        Page<ResponseFile> page = fileRepository.findAllByUser(savedUser, PageRequest.of(0, 10));
+        Assertions.assertEquals(2, page.getContent().size());
+        Assertions.assertTrue(page.getContent().contains(new ResponseFile(savedFile.getFilename(), savedFile.getSize())));
+        Assertions.assertTrue(page.getContent().contains(new ResponseFile(second.getFilename(), second.getSize())));
+    }
+
+    @Test
+    void findAllByUserWithLimit() {
+        File second = new File("Second_filename", LocalDateTime.now(), 200L, "data".getBytes(), savedUser);
+        fileRepository.save(second);
+
+        Page<ResponseFile> page = fileRepository.findAllByUser(savedUser, PageRequest.of(0, 1));
+        Assertions.assertEquals(1, page.getContent().size());
+        Assertions.assertEquals(2, page.getTotalElements());
     }
 }

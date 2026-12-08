@@ -23,12 +23,12 @@ public class TestData {
     public static final Long USER_ID_1 = 1L;
     public static final String USERNAME_1 = "Username_1";
     public static final String PASSWORD_1 = "Password_1";
-    public static final User USER_1 = new User(USER_ID_1, USERNAME_1, PASSWORD_1, null);
+    public static final User USER_1 = new User(USER_ID_1, USERNAME_1, PASSWORD_1);
 
     public static final Long USER_ID_2 = 2L;
     public static final String USERNAME_2 = "Username_2";
     public static final String PASSWORD_2 = "Password_2";
-    public static final User USER_2 = new User(USER_ID_2, USERNAME_2, PASSWORD_2, null);
+    public static final User USER_2 = new User(USER_ID_2, USERNAME_2, PASSWORD_2);
 
     public static final Long FILE_ID_1 = 1L;
     public static final String FILENAME_1 = "Filename_1";
@@ -56,14 +56,13 @@ public class TestData {
 
     public static final MultipartFile MULTIPART_FILE = new MockMultipartFile(FILENAME_2, FILE_CONTENT_2);
 
-    public static final List<File> FILE_LIST = List.of(FILE_1, FILE_2);
-    public static final List<File> FILE_LIST_NULL = null;
     public static final ResponseFile RESPONSE_FILE_1 = new ResponseFile(FILENAME_1, SIZE_1);
     public static final ResponseFile RESPONSE_FILE_2 = new ResponseFile(FILENAME_2, SIZE_2);
     public static final List<ResponseFile> RESPONSE_FILE_LIST = List.of(RESPONSE_FILE_1, RESPONSE_FILE_2);
 
     public static final Integer LIMIT = 100;
-    public static final Integer LIMIT_NULL = 0;
+    public static final Integer LIMIT_NULL = null;
+    public static final Integer LIMIT_NEGATIVE = -1;
 
     public static final RequestAuth REQUEST_AUTH = new RequestAuth(USERNAME_1, PASSWORD_1);
     public static final ResponseJWT RESPONSE_JWT = new ResponseJWT(TOKEN_1);

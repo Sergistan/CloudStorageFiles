@@ -1,6 +1,5 @@
 package com.example.cloudstoragefiles.services;
 
-import com.example.cloudstoragefiles.exceptions.ErrorUnauthorized;
 import com.example.cloudstoragefiles.models.User;
 import com.example.cloudstoragefiles.repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,8 +21,8 @@ public class UserService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
         User user = userRepository.findUserByLogin(login);
-        if (user == null){
-            throw new ErrorUnauthorized();
+        if (user == null) {
+            throw new UsernameNotFoundException("User not found: " + login);
         }
         return user;
     }
