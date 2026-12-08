@@ -4,6 +4,7 @@ import com.example.cloudstoragefiles.exceptions.*;
 import com.example.cloudstoragefiles.models.File;
 import com.example.cloudstoragefiles.repositories.AuthRepository;
 import com.example.cloudstoragefiles.repositories.FileRepository;
+import com.example.cloudstoragefiles.storage.DiskFileStorage;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,9 @@ import org.mockito.quality.Strictness;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+
+import java.io.IOException;
+import java.io.InputStream;
 
 import static com.example.cloudstoragefiles.TestData.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,6 +41,9 @@ public class FileServiceTest {
     @Mock
     private AuthRepository authRepository;
 
+    @Mock
+    private DiskFileStorage diskFileStorage;
+
     /**
      * Подготавливает общие стабы для всех тестов.
      */
@@ -50,8 +57,9 @@ public class FileServiceTest {
      * Проверяет успешную загрузку файла.
      */
     @Test
-    void uploadFile() {
+    void uploadFile() throws IOException {
         fileService.uploadFile(BEARER_TOKEN, FILENAME_2, MULTIPART_FILE);
+        Mockito.verify(diskFileStorage, Mockito.times(1)).save(Mockito.anyString(), Mockito.any(InputStream.class));
         Mockito.verify(fileRepository, Mockito.times(1)).save(Mockito.any(File.class));
     }
 
@@ -72,12 +80,22 @@ public class FileServiceTest {
     }
 
     /**
+     * Проверяет исключение при ошибке записи файла на диск.
+     */
+    @Test
+    void uploadFileStorageException() throws IOException {
+        Mockito.doThrow(new IOException("Disk error")).when(diskFileStorage).save(Mockito.anyString(), Mockito.any(InputStream.class));
+        assertThrows(ErrorInputData.class, () -> fileService.uploadFile(BEARER_TOKEN, FILENAME_2, MULTIPART_FILE));
+    }
+
+    /**
      * Проверяет успешное удаление файла.
      */
     @Test
-    void deleteFile() {
+    void deleteFile() throws IOException {
         Mockito.when(fileRepository.deleteByUserAndFilename(USER_1, FILENAME_1)).thenReturn(1);
         fileService.deleteFile(BEARER_TOKEN, FILENAME_1);
+        Mockito.verify(diskFileStorage, Mockito.times(1)).delete(STORAGE_KEY_1);
         Mockito.verify(fileRepository, Mockito.times(1)).deleteByUserAndFilename(USER_1, FILENAME_1);
     }
 
@@ -102,7 +120,17 @@ public class FileServiceTest {
      */
     @Test
     void errorDeleteFileException() {
-        Mockito.when(fileRepository.deleteByUserAndFilename(USER_1, FILENAME_1)).thenReturn(0);
+        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_2)).thenReturn(null);
+        assertThrows(ErrorDeleteFile.class, () -> fileService.deleteFile(BEARER_TOKEN, FILENAME_2));
+    }
+
+    /**
+     * Проверяет исключение при ошибке удаления файла с диска.
+     */
+    @Test
+    void deleteFileStorageException() throws IOException {
+        Mockito.doThrow(new IOException("Disk error")).when(diskFileStorage).delete(STORAGE_KEY_1);
+        Mockito.when(fileRepository.deleteByUserAndFilename(USER_1, FILENAME_1)).thenReturn(1);
         assertThrows(ErrorDeleteFile.class, () -> fileService.deleteFile(BEARER_TOKEN, FILENAME_1));
     }
 
@@ -110,7 +138,8 @@ public class FileServiceTest {
      * Проверяет успешное скачивание файла.
      */
     @Test
-    void downloadFile() {
+    void downloadFile() throws IOException {
+        Mockito.when(diskFileStorage.read(STORAGE_KEY_1)).thenReturn(FILE_CONTENT_1);
         Assertions.assertEquals(FILE_CONTENT_1, fileService.downloadFile(BEARER_TOKEN, FILENAME_1));
     }
 
@@ -131,22 +160,23 @@ public class FileServiceTest {
     }
 
     /**
-     * Проверяет исключение при скачивании файла без содержимого.
+     * Проверяет исключение при ошибке чтения файла с диска.
      */
     @Test
-    void downloadFileErrorUploadException() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_3)).thenReturn(FILE_WITH_NULL_FILE_CONTENT);
-        assertThrows(ErrorUploadFile.class, () -> fileService.downloadFile(BEARER_TOKEN, FILENAME_3));
+    void downloadFileStorageException() throws IOException {
+        Mockito.when(diskFileStorage.read(STORAGE_KEY_1)).thenThrow(new IOException("Disk error"));
+        assertThrows(ErrorUploadFile.class, () -> fileService.downloadFile(BEARER_TOKEN, FILENAME_1));
     }
 
     /**
      * Проверяет успешное переименование файла.
      */
     @Test
-    void editFileName() {
+    void editFileName() throws IOException {
         Mockito.when(fileRepository.setNewFilenameByUserAndFilename(NEW_FILENAME, USER_1, FILENAME_1)).thenReturn(1);
         fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME);
         Mockito.verify(fileRepository, Mockito.times(1)).setNewFilenameByUserAndFilename(NEW_FILENAME, USER_1, FILENAME_1);
+        Mockito.verify(diskFileStorage, Mockito.never()).save(Mockito.anyString(), Mockito.any(InputStream.class));
     }
 
     /**

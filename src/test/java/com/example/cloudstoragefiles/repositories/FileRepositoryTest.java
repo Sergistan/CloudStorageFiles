@@ -47,7 +47,7 @@ class FileRepositoryTest {
         User user = new User(null, "test_login", "test_password");
         savedUser = userRepository.save(user);
 
-        File file = new File("Random_filename", LocalDateTime.now(), 100L, "content".getBytes(), savedUser);
+        File file = new File("Random_filename", LocalDateTime.now(), 100L, "storage_key_1", savedUser);
         savedFile = fileRepository.save(file);
     }
 
@@ -83,7 +83,7 @@ class FileRepositoryTest {
      */
     @Test
     void setNewFilenameByUserAndFilename() {
-        File file = new File("Rename_filename", LocalDateTime.now(), 100L, "content".getBytes(), savedUser);
+        File file = new File("Rename_filename", LocalDateTime.now(), 100L, "storage_key_2", savedUser);
         File saved = fileRepository.save(file);
 
         int updatedRowCount = fileRepository.setNewFilenameByUserAndFilename("New_name", savedUser, saved.getFilename());
@@ -97,7 +97,7 @@ class FileRepositoryTest {
      */
     @Test
     void findAllByUser() {
-        File second = new File("Second_filename", LocalDateTime.now(), 200L, "data".getBytes(), savedUser);
+        File second = new File("Second_filename", LocalDateTime.now(), 200L, "storage_key_3", savedUser);
         fileRepository.save(second);
 
         Page<ResponseFile> page = fileRepository.findAllByUser(savedUser, PageRequest.of(0, 10));
@@ -111,7 +111,7 @@ class FileRepositoryTest {
      */
     @Test
     void findAllByUserWithLimit() {
-        File second = new File("Second_filename", LocalDateTime.now(), 200L, "data".getBytes(), savedUser);
+        File second = new File("Second_filename", LocalDateTime.now(), 200L, "storage_key_3", savedUser);
         fileRepository.save(second);
 
         Page<ResponseFile> page = fileRepository.findAllByUser(savedUser, PageRequest.of(0, 1));

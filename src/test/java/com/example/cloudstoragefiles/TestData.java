@@ -104,9 +104,14 @@ public class TestData {
     public static final byte[] FILE_CONTENT_1 = FILENAME_1.getBytes();
 
     /**
+     * Ключ первого файла в дисковом хранилище.
+     */
+    public static final String STORAGE_KEY_1 = "storage-key-1";
+
+    /**
      * Первый файл, принадлежит первому пользователю.
      */
-    public static final File FILE_1 = new File(FILE_ID_1, FILENAME_1, LocalDateTime.now(), SIZE_1, FILE_CONTENT_1, USER_1);
+    public static final File FILE_1 = new File(FILE_ID_1, FILENAME_1, LocalDateTime.now(), SIZE_1, STORAGE_KEY_1, USER_1);
 
     /**
      * Идентификатор второго файла.
@@ -129,34 +134,14 @@ public class TestData {
     public static final byte[] FILE_CONTENT_2 = FILENAME_2.getBytes();
 
     /**
+     * Ключ второго файла в дисковом хранилище.
+     */
+    public static final String STORAGE_KEY_2 = "storage-key-2";
+
+    /**
      * Второй файл, принадлежит второму пользователю.
      */
-    public static final File FILE_2 = new File(FILE_ID_2, FILENAME_2, LocalDateTime.now(), SIZE_2, FILE_CONTENT_2, USER_2);
-
-    /**
-     * Идентификатор третьего файла.
-     */
-    public static final Long FILE_ID_3 = 4L;
-
-    /**
-     * Имя третьего файла.
-     */
-    public static final String FILENAME_3 = "Filename_3";
-
-    /**
-     * Размер третьего файла.
-     */
-    public static final Long SIZE_4 = 400L;
-
-    /**
-     * Заглушка отсутствующего содержимого файла.
-     */
-    public static final byte[] NULL_FILE_CONTENT = null;
-
-    /**
-     * Файл с отсутствующим содержимым.
-     */
-    public static final File FILE_WITH_NULL_FILE_CONTENT = new File(FILE_ID_3, FILENAME_3, LocalDateTime.now(), SIZE_4, NULL_FILE_CONTENT, USER_1);
+    public static final File FILE_2 = new File(FILE_ID_2, FILENAME_2, LocalDateTime.now(), SIZE_2, STORAGE_KEY_2, USER_2);
 
     /**
      * Заглушка отсутствующего файла.

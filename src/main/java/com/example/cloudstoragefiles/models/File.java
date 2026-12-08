@@ -12,7 +12,8 @@ import java.time.LocalDateTime;
 
 /**
  * Файл пользователя в облачном хранилище.
- * Имя файла уникально в пределах одного пользователя.
+ * Имя файла уникально в пределах одного пользователя, а содержимое
+ * хранится на диске под ключом storageKey.
  */
 @Entity
 @Data
@@ -22,7 +23,7 @@ import java.time.LocalDateTime;
 public class File {
 
     /**
-     * Уникальный идентификатор файла.
+     * Уникальный идентификатор записи о файле.
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -49,11 +50,11 @@ public class File {
     private Long size;
 
     /**
-     * Содержимое файла в байтах.
+     * Ключ файла в дисковом хранилище.
      */
-    @Column(name = "file_content")
+    @Column(name = "storage_key", nullable = false, unique = true)
     @NotNull
-    private byte[] fileContent;
+    private String storageKey;
 
     /**
      * Владелец файла.
@@ -65,19 +66,19 @@ public class File {
     private User user;
 
     /**
-     * Создает файл с заданными параметрами.
+     * Создает запись о файле с заданными параметрами.
      *
      * @param filename имя файла.
      * @param editedAt дата изменения.
      * @param size размер в байтах.
-     * @param fileContent содержимое файла.
+     * @param storageKey ключ файла в дисковом хранилище.
      * @param user владелец файла.
      */
-    public File(String filename, LocalDateTime editedAt, long size, byte[] fileContent, User user) {
+    public File(String filename, LocalDateTime editedAt, long size, String storageKey, User user) {
         this.filename = filename;
         this.editedAt = editedAt;
         this.size = size;
-        this.fileContent = fileContent;
+        this.storageKey = storageKey;
         this.user = user;
     }
 }

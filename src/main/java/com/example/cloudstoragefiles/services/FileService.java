@@ -7,6 +7,7 @@ import com.example.cloudstoragefiles.models.request.RequestEditFileName;
 import com.example.cloudstoragefiles.models.response.ResponseFile;
 import com.example.cloudstoragefiles.repositories.AuthRepository;
 import com.example.cloudstoragefiles.repositories.FileRepository;
+import com.example.cloudstoragefiles.storage.DiskFileStorage;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
@@ -17,10 +18,11 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Сервис операций с файлами пользователя.
- * Загрузка, скачивание, переименование, удаление и получение списка файлов.
+ * Метаданные файлов хранятся в базе данных, а содержимое на диске.
  */
 @Service
 @Transactional
@@ -28,14 +30,17 @@ public class FileService {
 
     private final AuthRepository authRepository;
     private final FileRepository fileRepository;
+    private final DiskFileStorage diskFileStorage;
 
-    public FileService(AuthRepository authRepository, FileRepository fileRepository) {
+    public FileService(AuthRepository authRepository, FileRepository fileRepository, DiskFileStorage diskFileStorage) {
         this.authRepository = authRepository;
         this.fileRepository = fileRepository;
+        this.diskFileStorage = diskFileStorage;
     }
 
     /**
      * Загружает файл пользователя в хранилище.
+     * Содержимое сохраняется на диск под уникальным ключом, а метаданные в базу данных.
      * Повторная загрузка файла с тем же именем запрещена.
      *
      * @param authToken JWT-токен из заголовка auth-token.
@@ -50,16 +55,18 @@ public class FileService {
         if (fileRepository.findByUserAndFilename(user, filename) != null) {
             throw new ErrorInputData();
         }
+        String storageKey = UUID.randomUUID().toString();
         try {
-            File uploadFile = new File(filename, LocalDateTime.now(), multipartFile.getSize(), multipartFile.getBytes(), user);
-            fileRepository.save(uploadFile);
+            diskFileStorage.save(storageKey, multipartFile.getInputStream());
         } catch (IOException e) {
             throw new ErrorInputData();
         }
+        File uploadFile = new File(filename, LocalDateTime.now(), multipartFile.getSize(), storageKey, user);
+        fileRepository.save(uploadFile);
     }
 
     /**
-     * Удаляет файл пользователя из хранилища.
+     * Удаляет файл пользователя из хранилища и запись о нем из базы данных.
      *
      * @param authToken JWT-токен из заголовка auth-token.
      * @param filename имя файла.
@@ -69,14 +76,20 @@ public class FileService {
         if (StringUtils.isBlank(filename)) {
             throw new ErrorInputData();
         }
-        long deletedCount = fileRepository.deleteByUserAndFilename(user, filename);
-        if (deletedCount == 0) {
+        File file = fileRepository.findByUserAndFilename(user, filename);
+        if (file == null) {
             throw new ErrorDeleteFile();
         }
+        try {
+            diskFileStorage.delete(file.getStorageKey());
+        } catch (IOException e) {
+            throw new ErrorDeleteFile();
+        }
+        fileRepository.deleteByUserAndFilename(user, filename);
     }
 
     /**
-     * Скачивает содержимое файла пользователя.
+     * Скачивает содержимое файла пользователя с диска.
      *
      * @param authToken JWT-токен из заголовка auth-token.
      * @param filename имя файла.
@@ -88,16 +101,17 @@ public class FileService {
         if (file == null) {
             throw new ErrorInputData();
         }
-        byte[] fileContent = file.getFileContent();
-        if (fileContent == null) {
+        try {
+            return diskFileStorage.read(file.getStorageKey());
+        } catch (IOException e) {
             throw new ErrorUploadFile();
         }
-        return fileContent;
     }
 
     /**
      * Переименовывает файл пользователя.
      * Новое имя обязано отличаться от старого и не совпадать с существующими именами.
+     * Файл на диске при этом не изменяется, так как хранится под собственным ключом.
      *
      * @param authToken JWT-токен из заголовка auth-token.
      * @param filename текущее имя файла.

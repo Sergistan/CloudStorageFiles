@@ -2,6 +2,7 @@ package com.example.cloudstoragefiles;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -13,6 +14,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -20,12 +23,14 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Интеграционные тесты приложения через реальные http-запросы.
- * База данных поднимается в контейнере через Testcontainers.
+ * База данных поднимается в контейнере через Testcontainers,
+ * а файлы сохраняются во временный каталог на диске.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -35,8 +40,21 @@ class CloudStorageFilesApplicationTests {
     @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15");
 
+    @TempDir
+    static Path storageDirectory;
+
     @Autowired
     private TestRestTemplate restTemplate;
+
+    /**
+     * Направляет дисковое хранилище файлов во временный каталог теста.
+     *
+     * @param registry реестр динамических свойств теста.
+     */
+    @DynamicPropertySource
+    static void storageProperties(DynamicPropertyRegistry registry) {
+        registry.add("storage.path", () -> storageDirectory.toString());
+    }
 
     /**
      * Выполняет вход пользователя и возвращает JWT-токен.

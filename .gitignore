@@ -35,6 +35,9 @@ build/
 ### Local databases ###
 postgres-data/
 
+### Local file storage ###
+cloud-storage-data/
+
 ### OS ###
 .DS_Store
 Thumbs.db

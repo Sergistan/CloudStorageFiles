@@ -11,3 +11,6 @@ databaseChangeLog:
   - include:
       file: /tables/alter_files_unique.sql
       relativeToChangeLogFile: true
+  - include:
+      file: /tables/alter_files_storage_key.sql
+      relativeToChangeLogFile: true

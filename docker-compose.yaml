@@ -4,6 +4,8 @@ services:
     container_name: 'contcloudstoragefiles'
     ports:
       - "5050:5050"
+    volumes:
+      - app-storage:/app/cloud-storage-data
     depends_on:
       database:
         condition: service_healthy
@@ -31,3 +33,4 @@ services:
 
 volumes:
   postgres-data:
+  app-storage:
