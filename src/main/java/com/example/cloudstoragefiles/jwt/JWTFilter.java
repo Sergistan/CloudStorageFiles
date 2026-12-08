@@ -60,13 +60,13 @@ public class JWTFilter extends OncePerRequestFilter {
             try {
                 username = jwtUtils.getUsernameFromToken(jwtToken);
             } catch (ExpiredJwtException e) {
-                log.error("Срок действия JWT-токена истек");
+                log.warn("Срок действия JWT-токена истек");
                 authRepository.deleteAuthenticationUserByToken(jwtToken);
             } catch (IllegalArgumentException | JwtException e) {
-                log.error("Не удалось разобрать JWT-токен");
+                log.warn("Не удалось разобрать JWT-токен");
             }
         } else {
-            log.warn("JWT-токен не начинается с префикса Bearer");
+            log.debug("JWT-токен не начинается с префикса Bearer");
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -88,7 +88,7 @@ public class JWTFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
                 }
             } catch (UsernameNotFoundException e) {
-                log.error("Пользователь из токена не найден: {}", username);
+                log.warn("Пользователь из токена не найден: {}", username);
             }
         }
         filterChain.doFilter(request, response);

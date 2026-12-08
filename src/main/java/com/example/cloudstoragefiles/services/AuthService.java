@@ -45,7 +45,7 @@ public class AuthService {
             authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(requestAuth.getLogin(), requestAuth.getPassword()));
         } catch (BadCredentialsException | InternalAuthenticationServiceException e) {
-            throw new ErrorBadCredentials();
+            throw new ErrorBadCredentials("Неудачный вход пользователя " + requestAuth.getLogin());
         }
         User user = (User) authentication.getPrincipal();
 
@@ -61,7 +61,7 @@ public class AuthService {
      */
     public void logout(String authToken) {
         if (StringUtils.isBlank(authToken) || !authToken.startsWith("Bearer ")) {
-            throw new ErrorUnauthorized();
+            throw new ErrorUnauthorized("Неверный формат заголовка auth-token при выходе");
         }
         authRepository.deleteAuthenticationUserByToken(authToken.substring(7));
     }

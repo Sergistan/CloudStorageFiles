@@ -11,4 +11,13 @@ public class ErrorGettingFileList extends RuntimeException {
     public ErrorGettingFileList() {
         super("Ошибка получения списка файлов");
     }
+
+    /**
+     * Создает исключение с заданным сообщением.
+     *
+     * @param message описание причины ошибки для журнала.
+     */
+    public ErrorGettingFileList(String message) {
+        super(message);
+    }
 }

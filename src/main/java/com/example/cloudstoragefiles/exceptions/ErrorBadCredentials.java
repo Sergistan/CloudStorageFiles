@@ -11,4 +11,13 @@ public class ErrorBadCredentials extends RuntimeException {
     public ErrorBadCredentials() {
         super("Неверные учетные данные");
     }
+
+    /**
+     * Создает исключение с заданным сообщением.
+     *
+     * @param message описание причины ошибки для журнала.
+     */
+    public ErrorBadCredentials(String message) {
+        super(message);
+    }
 }

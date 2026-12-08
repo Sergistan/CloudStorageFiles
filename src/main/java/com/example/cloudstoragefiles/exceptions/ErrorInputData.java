@@ -11,4 +11,13 @@ public class ErrorInputData extends RuntimeException {
     public ErrorInputData() {
         super("Ошибка входных данных");
     }
+
+    /**
+     * Создает исключение с заданным сообщением.
+     *
+     * @param message описание причины ошибки для журнала.
+     */
+    public ErrorInputData(String message) {
+        super(message);
+    }
 }

@@ -47,7 +47,7 @@ public class JWTUtils {
      * @param userDetails данные пользователя для сверки.
      * @return true, если токен валиден.
      */
-    public Boolean isValidateToken(String token, UserDetails userDetails) {
+    public boolean isValidateToken(String token, UserDetails userDetails) {
         final String username = getUsernameFromToken(token);
         return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
     }
@@ -58,7 +58,7 @@ public class JWTUtils {
      * @param token JWT-токен.
      * @return true, если срок действия истек.
      */
-    private Boolean isTokenExpired(String token) {
+    private boolean isTokenExpired(String token) {
         final Date expiration = getClaimFromToken(token, Claims::getExpiration);
         return expiration.before(new Date());
     }

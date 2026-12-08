@@ -11,4 +11,13 @@ public class ErrorDeleteFile extends RuntimeException {
     public ErrorDeleteFile() {
         super("Ошибка удаления файла");
     }
+
+    /**
+     * Создает исключение с заданным сообщением.
+     *
+     * @param message описание причины ошибки для журнала.
+     */
+    public ErrorDeleteFile(String message) {
+        super(message);
+    }
 }

@@ -3,11 +3,12 @@ package com.example.cloudstoragefiles.repositories;
 import com.example.cloudstoragefiles.models.File;
 import com.example.cloudstoragefiles.models.User;
 import com.example.cloudstoragefiles.models.response.ResponseFile;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+
+import java.util.List;
 
 /**
  * Репозиторий файлов пользователей.
@@ -35,6 +36,15 @@ public interface FileRepository extends JpaRepository<File, Long> {
     File findByUserAndFilename(User user, String filename);
 
     /**
+     * Проверяет существование файла пользователя по имени.
+     *
+     * @param user владелец файла.
+     * @param filename имя файла.
+     * @return true, если файл существует.
+     */
+    boolean existsByUserAndFilename(User user, String filename);
+
+    /**
      * Переименовывает файл пользователя.
      *
      * @param newFilename новое имя файла.
@@ -47,13 +57,13 @@ public interface FileRepository extends JpaRepository<File, Long> {
     int setNewFilenameByUserAndFilename(String newFilename, User user, String filename);
 
     /**
-     * Возвращает страницу файлов пользователя только с именем и размером.
-     * Содержимое файлов из базы данных не загружается.
+     * Возвращает список файлов пользователя только с именем и размером.
+     * Выборка ограничивается лимитом непосредственно в SQL-запросе.
      *
      * @param user владелец файлов.
      * @param pageable параметры постраничной выборки.
-     * @return страница с именами и размерами файлов.
+     * @return список с именами и размерами файлов.
      */
     @Query("SELECT new com.example.cloudstoragefiles.models.response.ResponseFile(f.filename, f.size) FROM File f WHERE f.user = ?1")
-    Page<ResponseFile> findAllByUser(User user, Pageable pageable);
+    List<ResponseFile> findAllByUser(User user, Pageable pageable);
 }

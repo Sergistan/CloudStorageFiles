@@ -24,11 +24,6 @@ public class TestData {
     public static final String TOKEN_1 = "Token_1";
 
     /**
-     * Второй токен без префикса Bearer.
-     */
-    public static final String TOKEN_2 = "Token_2";
-
-    /**
      * Токен с префиксом Bearer.
      */
     public static final String BEARER_TOKEN = "Bearer Token";
@@ -114,11 +109,6 @@ public class TestData {
     public static final File FILE_1 = new File(FILE_ID_1, FILENAME_1, LocalDateTime.now(), SIZE_1, STORAGE_KEY_1, USER_1);
 
     /**
-     * Идентификатор второго файла.
-     */
-    public static final Long FILE_ID_2 = 2L;
-
-    /**
      * Имя второго файла.
      */
     public static final String FILENAME_2 = "Filename_2";
@@ -132,21 +122,6 @@ public class TestData {
      * Содержимое второго файла.
      */
     public static final byte[] FILE_CONTENT_2 = FILENAME_2.getBytes();
-
-    /**
-     * Ключ второго файла в дисковом хранилище.
-     */
-    public static final String STORAGE_KEY_2 = "storage-key-2";
-
-    /**
-     * Второй файл, принадлежит второму пользователю.
-     */
-    public static final File FILE_2 = new File(FILE_ID_2, FILENAME_2, LocalDateTime.now(), SIZE_2, STORAGE_KEY_2, USER_2);
-
-    /**
-     * Заглушка отсутствующего файла.
-     */
-    public static final File FILE_NULL = null;
 
     /**
      * Пустое имя файла.

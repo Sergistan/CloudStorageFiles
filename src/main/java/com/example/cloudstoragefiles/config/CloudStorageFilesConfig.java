@@ -1,5 +1,6 @@
 package com.example.cloudstoragefiles.config;
 
+import com.example.cloudstoragefiles.exceptions.ErrorIdGenerator;
 import com.example.cloudstoragefiles.jwt.JWTFilter;
 import com.example.cloudstoragefiles.models.response.ResponseError;
 import com.example.cloudstoragefiles.services.UserService;

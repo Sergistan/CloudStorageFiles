@@ -10,13 +10,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Интеграционные тесты репозитория файлов на базе Testcontainers.
@@ -79,6 +79,22 @@ class FileRepositoryTest {
     }
 
     /**
+     * Проверяет признак существования файла пользователя по имени.
+     */
+    @Test
+    void existsByUserAndFilename() {
+        Assertions.assertTrue(fileRepository.existsByUserAndFilename(savedUser, savedFile.getFilename()));
+    }
+
+    /**
+     * Проверяет признак существования несуществующего файла.
+     */
+    @Test
+    void existsByUserAndFilenameNotFound() {
+        Assertions.assertFalse(fileRepository.existsByUserAndFilename(savedUser, "missing_file"));
+    }
+
+    /**
      * Проверяет переименование файла пользователя.
      */
     @Test
@@ -100,10 +116,10 @@ class FileRepositoryTest {
         File second = new File("Second_filename", LocalDateTime.now(), 200L, "storage_key_3", savedUser);
         fileRepository.save(second);
 
-        Page<ResponseFile> page = fileRepository.findAllByUser(savedUser, PageRequest.of(0, 10));
-        Assertions.assertEquals(2, page.getContent().size());
-        Assertions.assertTrue(page.getContent().contains(new ResponseFile(savedFile.getFilename(), savedFile.getSize())));
-        Assertions.assertTrue(page.getContent().contains(new ResponseFile(second.getFilename(), second.getSize())));
+        List<ResponseFile> files = fileRepository.findAllByUser(savedUser, PageRequest.of(0, 10));
+        Assertions.assertEquals(2, files.size());
+        Assertions.assertTrue(files.contains(new ResponseFile(savedFile.getFilename(), savedFile.getSize())));
+        Assertions.assertTrue(files.contains(new ResponseFile(second.getFilename(), second.getSize())));
     }
 
     /**
@@ -114,8 +130,7 @@ class FileRepositoryTest {
         File second = new File("Second_filename", LocalDateTime.now(), 200L, "storage_key_3", savedUser);
         fileRepository.save(second);
 
-        Page<ResponseFile> page = fileRepository.findAllByUser(savedUser, PageRequest.of(0, 1));
-        Assertions.assertEquals(1, page.getContent().size());
-        Assertions.assertEquals(2, page.getTotalElements());
+        List<ResponseFile> files = fileRepository.findAllByUser(savedUser, PageRequest.of(0, 1));
+        Assertions.assertEquals(1, files.size());
     }
 }

@@ -11,4 +11,13 @@ public class ErrorUnauthorized extends RuntimeException {
     public ErrorUnauthorized() {
         super("Ошибка авторизации");
     }
+
+    /**
+     * Создает исключение с заданным сообщением.
+     *
+     * @param message описание причины ошибки для журнала.
+     */
+    public ErrorUnauthorized(String message) {
+        super(message);
+    }
 }

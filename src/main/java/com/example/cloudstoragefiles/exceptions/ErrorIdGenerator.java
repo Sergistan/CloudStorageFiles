@@ -1,4 +1,4 @@
-package com.example.cloudstoragefiles.config;
+package com.example.cloudstoragefiles.exceptions;
 
 import org.springframework.stereotype.Component;
 

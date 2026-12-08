@@ -16,7 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.data.domain.PageImpl;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 
 import java.io.IOException;
@@ -51,6 +51,8 @@ public class FileServiceTest {
     void setUp() {
         Mockito.when(authRepository.getAuthenticationUserByToken(BEARER_TOKEN_SPLIT)).thenReturn(USER_1);
         Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_1);
+        Mockito.when(fileRepository.existsByUserAndFilename(USER_1, FILENAME_1)).thenReturn(true);
+        Mockito.when(fileRepository.existsByUserAndFilename(USER_1, NEW_FILENAME)).thenReturn(false);
     }
 
     /**
@@ -85,7 +87,29 @@ public class FileServiceTest {
     @Test
     void uploadFileStorageException() throws IOException {
         Mockito.doThrow(new IOException("Disk error")).when(diskFileStorage).save(Mockito.anyString(), Mockito.any(InputStream.class));
+        assertThrows(ErrorUploadFile.class, () -> fileService.uploadFile(BEARER_TOKEN, FILENAME_2, MULTIPART_FILE));
+    }
+
+    /**
+     * Проверяет исключение при нарушении уникальности имени при параллельной загрузке.
+     */
+    @Test
+    void uploadFileDbDuplicateException() throws IOException {
+        Mockito.when(fileRepository.save(Mockito.any(File.class)))
+                .thenThrow(new DataIntegrityViolationException("Duplicate"));
         assertThrows(ErrorInputData.class, () -> fileService.uploadFile(BEARER_TOKEN, FILENAME_2, MULTIPART_FILE));
+        Mockito.verify(diskFileStorage, Mockito.times(1)).delete(Mockito.anyString());
+    }
+
+    /**
+     * Проверяет очистку файла с диска при ошибке записи метаданных в базу данных.
+     */
+    @Test
+    void uploadFileDbErrorException() throws IOException {
+        Mockito.when(fileRepository.save(Mockito.any(File.class)))
+                .thenThrow(new DataAccessResourceFailureException("Database unavailable"));
+        assertThrows(ErrorUploadFile.class, () -> fileService.uploadFile(BEARER_TOKEN, FILENAME_2, MULTIPART_FILE));
+        Mockito.verify(diskFileStorage, Mockito.times(1)).delete(Mockito.anyString());
     }
 
     /**
@@ -192,7 +216,7 @@ public class FileServiceTest {
      */
     @Test
     void editFileNameInputDataException() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, FILENAME_1)).thenReturn(FILE_NULL);
+        Mockito.when(fileRepository.existsByUserAndFilename(USER_1, FILENAME_1)).thenReturn(false);
         assertThrows(ErrorInputData.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME));
     }
 
@@ -209,7 +233,17 @@ public class FileServiceTest {
      */
     @Test
     void editFileNameNewNameOccupiedException() {
-        Mockito.when(fileRepository.findByUserAndFilename(USER_1, NEW_FILENAME)).thenReturn(FILE_2);
+        Mockito.when(fileRepository.existsByUserAndFilename(USER_1, NEW_FILENAME)).thenReturn(true);
+        assertThrows(ErrorInputData.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME));
+    }
+
+    /**
+     * Проверяет исключение при нарушении уникальности имени при параллельном переименовании.
+     */
+    @Test
+    void editFileNameDbDuplicateException() {
+        Mockito.when(fileRepository.setNewFilenameByUserAndFilename(NEW_FILENAME, USER_1, FILENAME_1))
+                .thenThrow(new DataIntegrityViolationException("Duplicate"));
         assertThrows(ErrorInputData.class, () -> fileService.editFileName(BEARER_TOKEN, FILENAME_1, REQUEST_EDIT_FILE_NAME));
     }
 
@@ -218,7 +252,7 @@ public class FileServiceTest {
      */
     @Test
     void getAllFiles() {
-        Mockito.when(fileRepository.findAllByUser(USER_1, PageRequest.of(0, LIMIT))).thenReturn(new PageImpl<>(RESPONSE_FILE_LIST));
+        Mockito.when(fileRepository.findAllByUser(USER_1, PageRequest.of(0, LIMIT))).thenReturn(RESPONSE_FILE_LIST);
         Assertions.assertEquals(RESPONSE_FILE_LIST, fileService.getAllFiles(BEARER_TOKEN, LIMIT));
     }
 
