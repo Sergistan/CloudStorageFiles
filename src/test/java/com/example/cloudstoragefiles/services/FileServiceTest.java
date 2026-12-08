@@ -1,9 +1,9 @@
 package com.example.cloudstoragefiles.services;
 
 import com.example.cloudstoragefiles.exceptions.*;
+import com.example.cloudstoragefiles.models.File;
 import com.example.cloudstoragefiles.repositories.AuthRepository;
 import com.example.cloudstoragefiles.repositories.FileRepository;
-import com.example.cloudstoragefiles.repositories.UserRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,18 +34,15 @@ public class FileServiceTest {
     @Mock
     private AuthRepository authRepository;
 
-    @Mock
-    private UserRepository userRepository;
-
     @BeforeEach
     void setUp() {
         Mockito.when(authRepository.getAuthenticationUserByToken(BEARER_TOKEN_SPLIT)).thenReturn(USER_1);
-        Mockito.when(userRepository.findUserByLogin(USERNAME_1)).thenReturn(USER_1);
     }
 
     @Test
     void uploadFile() {
-        Assertions.assertTrue(fileService.uploadFile(BEARER_TOKEN, FILENAME_1, MULTIPART_FILE));
+        fileService.uploadFile(BEARER_TOKEN, FILENAME_1, MULTIPART_FILE);
+        Mockito.verify(fileRepository, Mockito.times(1)).save(Mockito.any(File.class));
     }
 
     @Test

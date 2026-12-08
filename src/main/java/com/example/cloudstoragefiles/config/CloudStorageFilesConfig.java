@@ -6,7 +6,6 @@ import com.example.cloudstoragefiles.services.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -54,7 +53,6 @@ public class CloudStorageFilesConfig {
     @Value("${cors.headers}")
     private String headers;
 
-    @Autowired
     public CloudStorageFilesConfig(UserService userService, JWTFilter jwtFilter, ObjectMapper objectMapper, ErrorIdGenerator errorIdGenerator) {
         this.userService = userService;
         this.jwtFilter = jwtFilter;
@@ -66,6 +64,9 @@ public class CloudStorageFilesConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
+                // встроенный LogoutFilter перехватывает POST /logout и редиректит 302,
+                // не доходя до нашего контроллера - отключаем, logout обрабатываем сами
+                .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(this::writeUnauthorizedError))
                 .authorizeHttpRequests(auth ->

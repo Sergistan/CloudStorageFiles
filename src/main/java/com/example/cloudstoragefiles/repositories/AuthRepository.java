@@ -6,10 +6,12 @@ import org.springframework.stereotype.Repository;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+// хранилище активных JWT-токенов: токен -> авторизованный пользователь.
+// работает в памяти одного экземпляра приложения: при рестарте токены сбрасываются
 @Repository
 public class AuthRepository {
 
-    private static final Map<String, User> mapAuthenticationUsers = new ConcurrentHashMap<>();
+    private final Map<String, User> mapAuthenticationUsers = new ConcurrentHashMap<>();
 
     public void saveAuthenticationUser(String authToken, User user) {
         mapAuthenticationUsers.put(authToken, user);

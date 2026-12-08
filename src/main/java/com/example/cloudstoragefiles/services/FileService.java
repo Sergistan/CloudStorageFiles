@@ -8,7 +8,6 @@ import com.example.cloudstoragefiles.models.response.ResponseFile;
 import com.example.cloudstoragefiles.repositories.AuthRepository;
 import com.example.cloudstoragefiles.repositories.FileRepository;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -26,20 +25,17 @@ public class FileService {
     private final AuthRepository authRepository;
     private final FileRepository fileRepository;
 
-    @Autowired
     public FileService(AuthRepository authRepository, FileRepository fileRepository) {
         this.authRepository = authRepository;
         this.fileRepository = fileRepository;
     }
 
-    public boolean uploadFile(String authToken, String filename, MultipartFile multipartFile) {
-        User user = getUserByToken(authToken);
-        if (user == null) {
-            throw new ErrorUnauthorized();
-        }
+    public void uploadFile(String authToken, String filename, MultipartFile multipartFile) {
+        User user = getAuthorizedUser(authToken);
         if (StringUtils.isBlank(filename) || multipartFile == null || multipartFile.isEmpty()) {
             throw new ErrorInputData();
         }
+        // повторная загрузка файла с тем же именем запрещена
         if (fileRepository.findByUserAndFilename(user, filename) != null) {
             throw new ErrorInputData();
         }
@@ -49,14 +45,10 @@ public class FileService {
         } catch (IOException e) {
             throw new ErrorInputData();
         }
-        return true;
     }
 
     public void deleteFile(String authToken, String filename) {
-        User user = getUserByToken(authToken);
-        if (user == null) {
-            throw new ErrorUnauthorized();
-        }
+        User user = getAuthorizedUser(authToken);
         if (StringUtils.isBlank(filename)) {
             throw new ErrorInputData();
         }
@@ -67,10 +59,7 @@ public class FileService {
     }
 
     public byte[] downloadFile(String authToken, String filename) {
-        User user = getUserByToken(authToken);
-        if (user == null) {
-            throw new ErrorUnauthorized();
-        }
+        User user = getAuthorizedUser(authToken);
         File file = fileRepository.findByUserAndFilename(user, filename);
         if (file == null) {
             throw new ErrorInputData();
@@ -83,10 +72,7 @@ public class FileService {
     }
 
     public void editFileName(String authToken, String filename, RequestEditFileName requestEditFileName) {
-        User user = getUserByToken(authToken);
-        if (user == null) {
-            throw new ErrorUnauthorized();
-        }
+        User user = getAuthorizedUser(authToken);
         String newFilename = requestEditFileName == null ? null : requestEditFileName.getFilename();
         if (StringUtils.isAnyBlank(filename, newFilename)) {
             throw new ErrorInputData();
@@ -97,6 +83,7 @@ public class FileService {
         if (fileRepository.findByUserAndFilename(user, filename) == null) {
             throw new ErrorInputData();
         }
+        // новое имя уже занято у этого пользователя
         if (fileRepository.findByUserAndFilename(user, newFilename) != null) {
             throw new ErrorInputData();
         }
@@ -107,21 +94,28 @@ public class FileService {
     }
 
     public List<ResponseFile> getAllFiles(String authToken, Integer limit) {
-        User user = getUserByToken(authToken);
-        if (user == null) {
-            throw new ErrorUnauthorized();
-        }
+        User user = getAuthorizedUser(authToken);
         if (limit == null || limit <= 0) {
             throw new ErrorInputData();
         }
         try {
+            // проекция filename+size: содержимое файлов из БД не загружается
             return fileRepository.findAllByUser(user, PageRequest.of(0, limit)).getContent();
         } catch (DataAccessException e) {
             throw new ErrorGettingFileList();
         }
     }
 
-    public User getUserByToken(String authToken) {
+    // единая проверка токена для всех операций с файлами
+    private User getAuthorizedUser(String authToken) {
+        User user = getUserByToken(authToken);
+        if (user == null) {
+            throw new ErrorUnauthorized();
+        }
+        return user;
+    }
+
+    private User getUserByToken(String authToken) {
         if (authToken != null && authToken.startsWith("Bearer ")) {
             String tokenWithoutBearer = authToken.substring(7);
             return authRepository.getAuthenticationUserByToken(tokenWithoutBearer);

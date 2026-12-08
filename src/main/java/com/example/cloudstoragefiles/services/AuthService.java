@@ -7,41 +7,40 @@ import com.example.cloudstoragefiles.models.User;
 import com.example.cloudstoragefiles.models.request.RequestAuth;
 import com.example.cloudstoragefiles.models.response.ResponseJWT;
 import com.example.cloudstoragefiles.repositories.AuthRepository;
-import com.example.cloudstoragefiles.repositories.UserRepository;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AuthService {
 
-    private final UserRepository userRepository;
     private final AuthRepository authRepository;
     private final JWTUtils jwtUtils;
     private final AuthenticationManager authenticationManager;
 
-    @Autowired
-    public AuthService(UserRepository userRepository, AuthRepository authRepository, JWTUtils jwtUtils, AuthenticationManager authenticationManager) {
-        this.userRepository = userRepository;
+    public AuthService(AuthRepository authRepository, JWTUtils jwtUtils, AuthenticationManager authenticationManager) {
         this.authRepository = authRepository;
         this.jwtUtils = jwtUtils;
         this.authenticationManager = authenticationManager;
     }
 
     public ResponseJWT login(RequestAuth requestAuth) {
+        // authenticate() при неверном логине или пароле бросает BadCredentialsException
+        // либо InternalAuthenticationServiceException - оба переводим в ошибку 400 по спецификации
+        Authentication authentication;
         try {
-            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(requestAuth.getLogin(), requestAuth.getPassword()));
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(requestAuth.getLogin(), requestAuth.getPassword()));
         } catch (BadCredentialsException | InternalAuthenticationServiceException e) {
             throw new ErrorBadCredentials();
         }
-        User user = userRepository.findUserByLogin(requestAuth.getLogin());
-        if (user == null) {
-            throw new ErrorBadCredentials();
-        }
+        // пользователь уже загружен из БД внутри authenticate - повторный запрос не нужен
+        User user = (User) authentication.getPrincipal();
+
         String token = jwtUtils.generateToken(user);
         authRepository.saveAuthenticationUser(token, user);
         return new ResponseJWT(token);
