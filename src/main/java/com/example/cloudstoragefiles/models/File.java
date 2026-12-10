@@ -11,15 +11,18 @@ import lombok.ToString;
 import java.time.LocalDateTime;
 
 /**
- * Файл пользователя в облачном хранилище.
- * Имя файла уникально в пределах одного пользователя, а содержимое
- * хранится на диске под ключом storageKey.
+ * Запись о файле пользователя: метаданные хранятся в базе данных,
+ * а содержимое — на диске под глобально уникальным ключом storageKey.
+ * Имя файла уникально в пределах одного владельца.
  */
 @Entity
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "files", uniqueConstraints = @UniqueConstraint(name = "files_user_filename_key", columnNames = {"user_id", "filename"}))
+@Table(name = "files", uniqueConstraints = {
+        @UniqueConstraint(name = "files_user_filename_key", columnNames = {"user_id", "filename"}),
+        @UniqueConstraint(name = "files_storage_key_key", columnNames = {"storage_key"})
+})
 public class File {
 
     /**
@@ -50,9 +53,9 @@ public class File {
     private Long size;
 
     /**
-     * Ключ файла в дисковом хранилище.
+     * Ключ файла в дисковом хранилище, глобально уникальный.
      */
-    @Column(name = "storage_key", nullable = false, unique = true)
+    @Column(name = "storage_key", nullable = false)
     @NotNull
     private String storageKey;
 
@@ -60,7 +63,7 @@ public class File {
      * Владелец файла.
      */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", referencedColumnName = "id")
+    @JoinColumn(name = "user_id")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private User user;

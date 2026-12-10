@@ -17,7 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 /**
- * Контроллер операций с файлами облачного хранилища.
+ * Контроллер операций с файлами пользователя в хранилище.
  */
 @RestController
 public class FileStorageController {

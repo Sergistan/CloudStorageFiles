@@ -1,6 +1,5 @@
-package com.example.cloudstoragefiles.controllers;
+package com.example.cloudstoragefiles.exceptions;
 
-import com.example.cloudstoragefiles.exceptions.*;
 import com.example.cloudstoragefiles.models.response.ResponseError;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

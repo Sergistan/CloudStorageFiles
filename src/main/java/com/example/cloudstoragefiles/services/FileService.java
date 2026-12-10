@@ -108,11 +108,13 @@ public class FileService {
 
     /**
      * Скачивает содержимое файла пользователя с диска.
+     * Операция только читает данные, поэтому выполняется в транзакции на чтение.
      *
      * @param authToken JWT-токен из заголовка auth-token.
      * @param filename имя файла.
      * @return массив байтов с содержимым файла.
      */
+    @Transactional(readOnly = true)
     public byte[] downloadFile(String authToken, String filename) {
         User user = getAuthorizedUser(authToken);
         File file = fileRepository.findByUserAndFilename(user, filename);
@@ -166,11 +168,13 @@ public class FileService {
     /**
      * Возвращает список файлов пользователя с именами и размерами.
      * Выборка ограничивается лимитом непосредственно в SQL-запросе.
+     * Операция только читает данные, поэтому выполняется в транзакции на чтение.
      *
      * @param authToken JWT-токен из заголовка auth-token.
      * @param limit максимальное количество файлов в списке.
      * @return список файлов пользователя.
      */
+    @Transactional(readOnly = true)
     public List<ResponseFile> getAllFiles(String authToken, Integer limit) {
         User user = getAuthorizedUser(authToken);
         if (limit == null || limit <= 0) {

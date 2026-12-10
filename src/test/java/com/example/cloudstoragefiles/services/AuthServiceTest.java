@@ -3,6 +3,9 @@ package com.example.cloudstoragefiles.services;
 import com.example.cloudstoragefiles.exceptions.ErrorBadCredentials;
 import com.example.cloudstoragefiles.exceptions.ErrorUnauthorized;
 import com.example.cloudstoragefiles.jwt.JWTUtils;
+import com.example.cloudstoragefiles.models.User;
+import com.example.cloudstoragefiles.models.request.RequestAuth;
+import com.example.cloudstoragefiles.models.response.ResponseJWT;
 import com.example.cloudstoragefiles.repositories.AuthRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -11,22 +14,54 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
-import static com.example.cloudstoragefiles.TestData.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Модульные тесты сервиса AuthService.
  */
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 public class AuthServiceTest {
+
+    /**
+     * Токен без префикса Bearer.
+     */
+    private static final String TOKEN_1 = "Token_1";
+
+    /**
+     * Токен с префиксом Bearer.
+     */
+    private static final String BEARER_TOKEN = "Bearer Token";
+
+    /**
+     * Часть токена после префикса Bearer.
+     */
+    private static final String TOKEN_BODY = BEARER_TOKEN.substring(7);
+
+    /**
+     * Первый пользователь.
+     */
+    private static final User USER_1 = new User(1L, "Username_1", "Password_1");
+
+    /**
+     * Запрос на вход первого пользователя.
+     */
+    private static final RequestAuth REQUEST_AUTH = new RequestAuth("Username_1", "Password_1");
+
+    /**
+     * Ожидаемый ответ с токеном.
+     */
+    private static final ResponseJWT RESPONSE_JWT = new ResponseJWT(TOKEN_1);
+
+    /**
+     * Токен аутентификации с учетными данными первого пользователя.
+     */
+    private static final UsernamePasswordAuthenticationToken USERNAME_PASSWORD_AUTH_TOKEN =
+            new UsernamePasswordAuthenticationToken("Username_1", "Password_1");
 
     @InjectMocks
     private AuthService authService;
@@ -83,7 +118,7 @@ public class AuthServiceTest {
     @Test
     void logout() {
         authService.logout(BEARER_TOKEN);
-        Mockito.verify(authRepository, Mockito.times(1)).deleteAuthenticationUserByToken(BEARER_TOKEN_SUBSTRING_7);
+        Mockito.verify(authRepository, Mockito.times(1)).deleteAuthenticationUserByToken(TOKEN_BODY);
     }
 
     /**

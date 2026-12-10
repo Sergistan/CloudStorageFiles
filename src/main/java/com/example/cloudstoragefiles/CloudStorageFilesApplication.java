@@ -4,7 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * Точка входа Spring Boot приложения облачного хранилища файлов.
+ * Точка входа Spring Boot приложения файлового хранилища.
  */
 @SpringBootApplication
 public class CloudStorageFilesApplication {

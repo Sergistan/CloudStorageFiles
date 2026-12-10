@@ -10,7 +10,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Пользователь облачного хранилища.
+ * Пользователь файлового хранилища.
  * Реализует UserDetails, поэтому используется Spring Security при аутентификации.
  */
 @Entity

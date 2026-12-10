@@ -33,7 +33,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Конфигурация Spring Security для REST-сервисов облачного хранилища.
+ * Конфигурация Spring Security для REST-сервисов файлового хранилища.
  */
 @Configuration
 @EnableWebSecurity

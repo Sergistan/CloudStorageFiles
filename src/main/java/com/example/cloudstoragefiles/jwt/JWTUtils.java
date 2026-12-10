@@ -1,6 +1,7 @@
 package com.example.cloudstoragefiles.jwt;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -42,14 +43,19 @@ public class JWTUtils {
 
     /**
      * Проверяет соответствие токена пользователю и срок действия токена.
+     * Истекший токен считается невалидным, а не ошибкой разбора.
      *
      * @param token JWT-токен.
      * @param userDetails данные пользователя для сверки.
      * @return true, если токен валиден.
      */
     public boolean isValidateToken(String token, UserDetails userDetails) {
-        final String username = getUsernameFromToken(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+        try {
+            final String username = getUsernameFromToken(token);
+            return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        } catch (ExpiredJwtException e) {
+            return false;
+        }
     }
 
     /**

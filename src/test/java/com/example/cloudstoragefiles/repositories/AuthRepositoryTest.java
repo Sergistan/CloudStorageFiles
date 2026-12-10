@@ -5,12 +5,25 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static com.example.cloudstoragefiles.TestData.*;
-
 /**
  * Модульные тесты хранилища активных токенов.
  */
 public class AuthRepositoryTest {
+
+    /**
+     * Токен без префикса Bearer.
+     */
+    private static final String TOKEN_1 = "Token_1";
+
+    /**
+     * Первый пользователь.
+     */
+    private static final User USER_1 = new User(1L, "Username_1", "Password_1");
+
+    /**
+     * Второй пользователь.
+     */
+    private static final User USER_2 = new User(2L, "Username_2", "Password_2");
 
     private AuthRepository authRepository;
 

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -92,6 +93,25 @@ class FileRepositoryTest {
     @Test
     void existsByUserAndFilenameNotFound() {
         Assertions.assertFalse(fileRepository.existsByUserAndFilename(savedUser, "missing_file"));
+    }
+
+    /**
+     * Проверяет запрет сохранения двух файлов с одинаковым ключом хранилища.
+     */
+    @Test
+    void saveDuplicateStorageKey() {
+        File duplicate = new File("Duplicate_key_filename", LocalDateTime.now(), 100L, savedFile.getStorageKey(), savedUser);
+        Assertions.assertThrows(DataIntegrityViolationException.class, () -> fileRepository.saveAndFlush(duplicate));
+    }
+
+    /**
+     * Проверяет, что разные пользователи могут иметь файлы с одинаковым именем.
+     */
+    @Test
+    void saveSameFilenameForDifferentUsers() {
+        User otherUser = userRepository.save(new User(null, "other_login", "other_password"));
+        File sameNameFile = new File(savedFile.getFilename(), LocalDateTime.now(), 200L, "other_storage_key", otherUser);
+        Assertions.assertNotNull(fileRepository.saveAndFlush(sameNameFile));
     }
 
     /**
